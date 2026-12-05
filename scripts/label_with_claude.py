@@ -15,11 +15,13 @@ import csv
 import datetime
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -36,7 +38,8 @@ def ask(model, inputs, workdir):
     out = subprocess.run(["claude", "-p", "--model", model, "--disallowedTools", "*", "--output-format", "json"],
                          input=prompt, capture_output=True, text=True, cwd=workdir, timeout=300)
     if out.returncode != 0:
-        raise RuntimeError(f"claude -p failed ({out.returncode}): {out.stderr[-500:]}")
+        # The reason (e.g. a usage limit) can be in the JSON envelope on stdout, not stderr.
+        raise RuntimeError(f"claude -p failed ({out.returncode}): {out.stderr[-500:]} | stdout: {out.stdout[-500:]}")
     envelope = json.loads(out.stdout)
     if envelope.get("is_error"):
         raise RuntimeError(f"claude -p error: {envelope.get('result')!r}")
@@ -54,10 +57,44 @@ def ask(model, inputs, workdir):
 
 
 def write_sheet(path, work, fields):
-    with path.open("w", newline="") as f:
+    # Atomic: a kill mid-write must never truncate the sheet (it holds every label so far).
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", newline="") as f:
         w = csv.DictWriter(f, fields)
         w.writeheader()
         w.writerows({k: r[k] for k in fields} for r in work)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+LIMIT_WORDS = ("limit", "quota", "overloaded", "529", "429")
+
+
+def ask_with_retry(model, inputs, workdir, log):
+    """Retry a failed call (a failed call yields no labels, so retrying changes none).
+
+    Usage-limit-like errors wait and retry without bound (the limit resets); other errors
+    (malformed reply, ID mismatch, timeout) are retried up to MAX_OTHER times, then raised."""
+    other = 0
+    wait = 30
+    while True:
+        try:
+            return ask(model, inputs, workdir)
+        except (RuntimeError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
+            msg = str(exc)
+            limited = isinstance(exc, RuntimeError) and any(w in msg.lower() for w in LIMIT_WORDS)
+            if not limited:
+                other += 1
+                if other > MAX_OTHER:
+                    raise
+            log(f"  retry ({'limit' if limited else f'error {other}/{MAX_OTHER}'}) in {wait}s: {msg[:200]}")
+            time.sleep(wait)
+            wait = min(wait * 2, 900)
+
+
+MAX_OTHER = 5
+WRITE_EVERY = 60
 
 
 def main():
@@ -88,35 +125,57 @@ def main():
     resolved_models = set()
     lock = threading.Lock()
     done = 0
+    labeled = 0
+    last_write = time.monotonic()
+    failed = []
+
+    def log(msg):
+        print(msg, flush=True)
 
     def handle(batch, empty):
-        nonlocal done
+        nonlocal done, labeled, last_write
         inputs = [dict(id=r["uid"], prompt=r["prompt"], first=r["first"], second=r["second"],
                        response=r["answer"]) for r in batch]
-        got, resolved = ask(a.model, inputs, empty)
+        got, resolved = ask_with_retry(a.model, inputs, empty, log)
         with lock:
             for r in batch:
                 r["label"] = got[r["uid"]]
             resolved_models.update(resolved)
-            write_sheet(target, work, fields)
             done += 1
-            print(f"  {min(done * a.batch, len(pending))}/{len(pending)}", flush=True)
+            labeled += len(batch)
+            # Rewriting the whole sheet costs ~0.7 s at 237k rows: write at most every WRITE_EVERY seconds.
+            if time.monotonic() - last_write >= WRITE_EVERY:
+                write_sheet(target, work, fields)
+                last_write = time.monotonic()
+            log(f"  {labeled}/{len(pending)}")
         return resolved
 
-    with tempfile.TemporaryDirectory() as empty:
-        if a.workers == 1:
-            for batch in batches:
-                handle(batch, empty)
-        else:
-            # One empty cwd per worker so concurrent claude -p calls do not share a working directory.
+    try:
+        with tempfile.TemporaryDirectory() as empty:
+            # One empty cwd per batch so concurrent claude -p calls do not share a working directory.
             with ThreadPoolExecutor(max_workers=a.workers) as pool:
-                futures = []
-                for batch in batches:
-                    worker_dir = Path(empty) / f"w{len(futures)}"
+                futures = {}
+                for i, batch in enumerate(batches):
+                    worker_dir = Path(empty) / f"w{i}"
                     worker_dir.mkdir()
-                    futures.append(pool.submit(handle, batch, str(worker_dir)))
-                for fut in as_completed(futures):
-                    fut.result()  # raise on first failure
+                    futures[pool.submit(handle, batch, str(worker_dir))] = i
+                try:
+                    for fut in as_completed(futures):
+                        try:
+                            fut.result()
+                        except Exception as exc:  # gave up on this batch after retries; keep going
+                            failed.append(futures[fut])
+                            log(f"  batch {futures[fut]} FAILED after retries: {str(exc)[:300]}")
+                except KeyboardInterrupt:
+                    for f in futures:
+                        f.cancel()
+                    raise
+    finally:
+        with lock:
+            write_sheet(target, work, fields)  # always persist what was labeled
+    if failed:
+        raise SystemExit(f"{len(failed)} batches unlabeled after retries ({labeled} rows labeled this run); "
+                         "rerun the same command to retry them")
 
     version = subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()
     meta = dict(sheet=str(target), model_alias=a.model, models_used=sorted(resolved_models),
