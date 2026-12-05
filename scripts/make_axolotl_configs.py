@@ -89,7 +89,7 @@ PILOT_STEPS_COMMENT = """\
 # Pin the update count: Axolotl's own estimate capped the run at 38 (observed 2026-12-04) although the
 # data loader yields 13 batches/epoch (last partial batch kept). 39 = 3 x 13 ends exactly at epoch 3."""
 RUN_STEPS_COMMENT = """\
-# max_steps is pinned to 3 x ceil(N / 8), the recipe table of docs/plan.md (Axolotl's own estimate
+# max_steps is pinned to 3 x ceil(N / 8), the recipe table of docs/task-phase4.md (Axolotl's own estimate
 # undercounted by one at N = 100, observed 2026-12-04)."""
 DENSE_SAVE = """\
 save_strategy: steps
@@ -136,7 +136,7 @@ def render_run(run, dense: bool = False) -> str:
         save, output_dir = 'save_strategy: "no"', f"{SCRATCH}/{run.id}"
     return TEMPLATE.format(
         title=f"# Run {run.id}: model {run.model}, arm {run.arm}, N {run.n}, seed {run.seed}, lr {lr_text(run.lr)}."
-              f" Recipe: docs/plan.md.",
+              f" Recipe: docs/task-phase4.md.",  # verbatim (now docs/archive/): part of config_sha256 in adapter identities
         model=run.model, pilot=root, targets=_targets(), dataset_path=P4.train_file(run),
         prepared=P4.prepared_path(run), steps_comment=RUN_STEPS_COMMENT, max_steps=run.steps,
         lr=lr_text(run.lr), seed=run.seed, save=save, output_dir=output_dir)
