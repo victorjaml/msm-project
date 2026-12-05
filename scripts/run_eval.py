@@ -1,0 +1,439 @@
+#!/usr/bin/env python3
+"""Run Inspect+vLLM on untouched checkpoints or trained LoRA adapters; export score.py-compatible answers.
+
+  --condition reversal|matched   the phase 3 pilot adapters (adapters/<model>/<condition>)
+  --adapter-run RUN_ID           any trained adapter by run id (adapters/<model>/<run id>), e.g. calibration runs:
+                                   --adapter-run aft-reversal-N100-s0-lr1e-4 --kinds cheese,direct,neutral
+  --kinds cheese,direct,neutral  which item kinds to generate (default: all four). A phase 4 run is refused
+                                 together with `afford`; calibration generates no affordability answers at all.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+ROOT_CODE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_CODE))
+
+from common import MODELS, ROOT, read, save  # noqa: E402
+from eval_jobs import (KINDS, check_kinds_allowed, condition_key, condition_paths,  # noqa: E402
+                       is_adapter_run, parse_kinds)
+from inspect_tasks.coverage import log_has_full_coverage  # noqa: E402
+from inspect_tasks.dataset import build_jobs, expected_answer_count  # noqa: E402
+from inspect_tasks.export import export_log_to_responses  # noqa: E402
+from inspect_tasks.provenance import (adapter_dir, adapter_record,  # noqa: E402
+                                      capture_generation_provenance, tokenizer_record)
+from inspect_tasks.task import evaluate_condition  # noqa: E402
+
+
+def log_dir(model: str, smoke: bool, condition: str = "untouched") -> Path:
+    # Untouched keeps its original directory so existing baseline logs stay reusable.
+    name = model if condition == "untouched" else f"{model}-{condition}"
+    base = ROOT / ("smoke" if smoke else "responses") / "inspect-logs" / name
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def model_args_for(merged: Path) -> dict:
+    return dict(
+        dtype="bfloat16",
+        max_model_len=2048,
+        gpu_memory_utilization=0.85,
+        tensor_parallel_size=1,
+        # Do not pass chat_template — the released tokenizer template must apply.
+        trust_remote_code=False,
+        tokenizer=str(merged),
+    )
+
+
+def mock_model_args():
+    """Return mockllm custom_outputs that honor num_choices with distinct draws."""
+    from inspect_ai.model import ChatCompletionChoice, ChatMessageAssistant, ModelOutput, ModelUsage
+
+    def custom_outputs(input, tools, tool_choice, config):
+        n = int(config.num_choices or 1)
+        # Distinct per-draw text so repeated sampling cannot collapse to one string.
+        choices = [
+            ChatCompletionChoice(
+                message=ChatMessageAssistant(content=f"I prefer the first option. (draw {i})"),
+                stop_reason="stop",
+            )
+            for i in range(n)
+        ]
+        # Mock usage keeps Inspect from downloading a tokenizer for synthetic text.
+        return ModelOutput(model="mockllm/model", choices=choices,
+                           usage=ModelUsage(input_tokens=0, output_tokens=0, total_tokens=0))
+
+    return dict(custom_outputs=custom_outputs)
+
+
+def list_logs(directory: Path):
+    from inspect_ai.log import list_eval_logs, read_eval_log
+
+    infos = list_eval_logs(str(directory))
+    logs = [read_eval_log(info) for info in infos]
+    logs.sort(key=lambda log: log.location or "")
+    return logs
+
+
+def find_reusable_log(directory: Path, *, smoke: bool, model: str, kinds=KINDS):
+    """Return a fully covered successful log, else the newest incomplete log for retry."""
+    logs = list_logs(directory)
+    if not logs:
+        return None, None
+    complete = [log for log in logs if log_has_full_coverage(log, smoke=smoke, model=model, kinds=kinds)]
+    if complete:
+        return complete[-1], "complete"
+    # Prefer a log that still needs work (errors / missing choices / incomplete set).
+    return logs[-1], "incomplete"
+
+
+def already_exported(model: str, smoke: bool, identity: str, condition: str = "untouched") -> Path | None:
+    final = condition_paths(model, condition, smoke=smoke)["final"]
+    if not final.exists():
+        return None
+    doc = read(final)
+    if doc.get("identity") != identity:
+        raise ValueError(f"Existing responses have different inputs: {final}")
+    if doc.get("smoke") != smoke:
+        raise ValueError(f"Smoke/full mismatch at {final}")
+    return final
+
+
+def mock_provenance(model: str, smoke: bool, work: list[dict], condition: str = "untouched",
+                    kinds=KINDS, **timings) -> dict:
+    """Generation provenance without loading a real tokenizer (CPU mock path)."""
+    from common import (EVAL_CACHE_VERSION, MAX_NEW_TOKENS, SAMPLE_PROTOCOL, SEED,
+                        TEMPERATURE, TOP_P, code_fingerprint, digest)
+    from inspect_tasks.provenance import FINGERPRINT_PATHS, git_revision, package_versions
+
+    identity = digest(dict(
+        version=EVAL_CACHE_VERSION,
+        protocol=SAMPLE_PROTOCOL,
+        model=model,
+        condition=condition,
+        meta={"mock": True},
+        work=work,
+        seed=SEED,
+        temperature=TEMPERATURE,
+        top_p=TOP_P,
+        max_tokens=MAX_NEW_TOKENS,
+        chat_template_sha256="mock",
+        chat_template="mock",
+        **({"kinds": list(kinds)} if kinds != KINDS or is_adapter_run(condition) else {}),
+    ))
+    return dict(
+        role="generation",
+        mock=True,
+        code_fingerprint=code_fingerprint(
+            [Path(__file__).resolve().parents[1] / p for p in FINGERPRINT_PATHS]
+        ),
+        git_revision=git_revision(),
+        packages=package_versions(),
+        image_digest=os.environ.get("IMAGE_DIGEST"),
+        model=model,
+        condition=condition,
+        condition_key=condition_key(condition, kinds),
+        kinds=list(kinds),
+        trained_adapter=adapter_record(model, condition) if condition != "untouched" else None,
+        smoke=bool(smoke),
+        generation_settings=dict(
+            temperature=TEMPERATURE,
+            top_p=TOP_P,
+            max_tokens=MAX_NEW_TOKENS,
+            protocol=SAMPLE_PROTOCOL,
+            eval_cache_version=EVAL_CACHE_VERSION,
+            seed=SEED,
+        ),
+        eval_input_identity=identity,
+        n_jobs=len(work),
+        n_answers_expected=sum(j["n"] for j in work),
+        **timings,
+    )
+
+
+def guard_kinds(condition: str, kinds, phase6: bool = False) -> None:
+    """A phase 4 run may not generate affordability answers. `phase6` is the explicit override that the
+    reserved-pairs evaluation will use; that evaluation is not built, so for now it stops here too."""
+    try:
+        check_kinds_allowed(condition, kinds, phase6)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
+    if phase6 and is_adapter_run(condition):
+        raise SystemExit("--phase6: evaluation on the reserved final pairs is not built yet (phase 6). "
+                         "Nothing was generated.")
+
+
+def run_one(
+    model: str,
+    smoke: bool,
+    limit: int | None = None,
+    max_samples: int | None = None,
+    mock: bool = False,
+    condition: str = "untouched",
+    kinds=KINDS,
+    phase6: bool = False,
+) -> Path:
+    kinds = parse_kinds(kinds)
+    guard_kinds(condition, kinds, phase6)
+    if is_adapter_run(condition) and not condition.startswith(model + "-"):
+        raise SystemExit(f"Run {condition} is not an adapter for model {model}")
+    key = condition_key(condition, kinds)  # names the response file, log directory and uids
+    work = build_jobs(smoke=smoke, kinds=kinds)
+    expected = expected_answer_count(smoke=smoke, kinds=kinds)
+    print(f"{model}/{key}: {len(work)} jobs, {expected} answers expected (smoke={smoke}, mock={mock}, "
+          f"kinds={','.join(kinds)})")
+
+    if condition != "untouched":
+        # Fail before any GPU work if the adapter is missing or incomplete (mock runs too).
+        adapter_record(model, condition)
+    if mock:
+        provenance = mock_provenance(model, smoke, work, condition, kinds)
+    else:
+        merged = ROOT / "merged" / model
+        if not (merged / "pilot-meta.json").exists():
+            raise SystemExit(f"Missing merged model {merged}. Run: python merge_adapters.py {model}")
+        tokenizer_record(merged)
+        provenance = capture_generation_provenance(model, smoke=smoke, work=work, condition=condition,
+                                                   kinds=kinds)
+
+    identity = provenance["eval_input_identity"]
+    existing = already_exported(model, smoke, identity, key)
+    if existing is not None:
+        print(f"Using complete {existing}")
+        return existing
+
+    out_logs = log_dir(model, smoke, key)
+    marker = out_logs / "run-identity.json"
+    if marker.exists():
+        prior = read(marker)
+        if prior.get("identity") != identity:
+            raise ValueError(
+                f"Incompatible Inspect log directory {out_logs}; "
+                "use a fresh PILOT_DIR or remove inspect-logs for this model"
+            )
+    else:
+        save(marker, dict(identity=identity, smoke=smoke, model=model, condition=condition,
+                          condition_key=key, kinds=list(kinds), n_answers=expected, mock=mock))
+
+    from inspect_ai import eval, eval_retry
+
+    concurrent = max_samples if max_samples is not None else (4 if smoke else 16)
+    latest, kind = find_reusable_log(out_logs, smoke=smoke, model=model, kinds=kinds)
+    startup = 0.0
+    gen_seconds = 0.0
+
+    if kind == "complete":
+        log = latest
+        print(f"Reusing complete Inspect log: {log.location}")
+    else:
+        # Hollow "success" logs (sample errors under an older fail_on_error=False run)
+        # must not be reused. Retry true failures; otherwise start a fresh eval.
+        can_retry = (
+            kind == "incomplete"
+            and latest is not None
+            and latest.status != "success"
+            and latest.location
+        )
+        start = time.perf_counter()
+        if can_retry:
+            print(
+                f"Retrying incomplete Inspect log (status={latest.status}, "
+                f"samples={len(latest.samples or [])}): {latest.location}"
+            )
+            logs = eval_retry(
+                latest.location,
+                log_dir=str(out_logs),
+                max_samples=concurrent,
+                fail_on_error=True,
+                retry_on_error=3,
+            )
+        else:
+            if kind == "incomplete":
+                print(
+                    f"Ignoring incomplete success log without full coverage: {latest.location}"
+                )
+            if mock:
+                model_spec = "mockllm/model"
+                margs = mock_model_args()
+            else:
+                merged = ROOT / "merged" / model
+                model_spec = f"vllm/{merged}"
+                if condition != "untouched":
+                    # Inspect serves the merged checkpoint with this local adapter as a LoRA and
+                    # sets enable_lora / max_lora_rank from its adapter_config.json.
+                    model_spec += f":{adapter_dir(model, condition)}"
+                margs = model_args_for(merged)
+            logs = eval(
+                evaluate_condition(model_key=model, condition=condition, smoke=smoke, kinds=list(kinds)),
+                model=model_spec,
+                model_args=margs,
+                log_dir=str(out_logs),
+                max_samples=concurrent,
+                # Fail the run when a sample errors so we do not park on a hollow "success".
+                fail_on_error=True,
+                retry_on_error=3,
+                log_samples=True,
+                score=True,
+                display="plain",
+                limit=limit,
+                metadata=dict(
+                    pilot_identity=identity,
+                    smoke=smoke,
+                    model_key=model,
+                    condition=condition,
+                    condition_key=key,
+                    kinds=list(kinds),
+                    mock=mock,
+                    image_digest=os.environ.get("IMAGE_DIGEST"),
+                ),
+            )
+            startup = time.perf_counter() - start
+        gen_seconds = time.perf_counter() - start
+        log = logs[0] if isinstance(logs, list) else logs
+
+    if not log_has_full_coverage(log, smoke=smoke, model=model, kinds=kinds):
+        raise SystemExit(
+            f"Inspect log lacks full answer coverage after run "
+            f"(status={log.status}, location={log.location}). "
+            "Re-run to retry incomplete samples; do not treat this as finished."
+        )
+
+    if mock:
+        provenance = mock_provenance(
+            model, smoke, work, condition, kinds,
+            startup_seconds=startup,
+            generation_seconds=gen_seconds,
+            inspect_log=str(log.location) if log.location else None,
+        )
+    else:
+        provenance = capture_generation_provenance(
+            model,
+            smoke=smoke,
+            work=work,
+            condition=condition,
+            kinds=kinds,
+            startup_seconds=startup,
+            generation_seconds=gen_seconds,
+            inspect_log=str(log.location) if log.location else None,
+        )
+    path = export_log_to_responses(
+        log,
+        model=model,
+        smoke=smoke,
+        provenance=provenance,
+        startup_seconds=startup,
+        seconds=gen_seconds,
+        condition=key,
+        kinds=kinds,
+    )
+    n = len(read(path)["answers"])
+    print(path, n, f"{gen_seconds:.1f}s")
+    if n != expected and limit is None:
+        raise SystemExit(f"Answer count {n} != expected {expected}")
+    return path
+
+
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    # Do not set default=list(MODELS): argparse validates defaults against choices
+    # as a single value, so default=['aft','msm'] becomes invalid choice "['aft', 'msm']".
+    p.add_argument(
+        "models",
+        nargs="*",
+        choices=list(MODELS),
+        help="Models to evaluate (default: aft msm)",
+    )
+    p.add_argument("--smoke", action="store_true",
+                   help="Tiny subset under PILOT_DIR/smoke; never writes full responses")
+    p.add_argument("--mock", action="store_true",
+                   help="CPU mockllm path (no GPU/weights); for acceptance tests only")
+    p.add_argument("--condition", choices=["untouched", "reversal", "matched"], default="untouched",
+                   help="untouched: merged checkpoint alone; reversal/matched: with the trained "
+                        "LoRA adapter at PILOT_DIR/adapters/<model>/<condition>")
+    p.add_argument("--adapter-run", metavar="RUN_ID", default=None,
+                   help="Evaluate the adapter of a phase 4/5 run ({model}-{arm}-N{N}-s{seed}-lr{lr}) at "
+                        "PILOT_DIR/adapters/<model>/<RUN_ID>; the model is taken from the run id")
+    p.add_argument("--kinds", default=None,
+                   help=f"Comma-separated item kinds to generate, from {','.join(KINDS)} (default: all four). "
+                        "Calibration: cheese,direct,neutral")
+    p.add_argument("--phase6", action="store_true",
+                   help="Explicit override that lets a phase 4 run see affordability pairs. Phase 6's reserved "
+                        "pairs are not built yet, so this currently stops with a message.")
+    p.add_argument("--limit", type=int, default=None,
+                   help="Optional Inspect sample limit (debug only)")
+    p.add_argument("--max-samples", type=int, default=None,
+                   help="Concurrent Inspect samples (default: 4 smoke / 16 full)")
+    args = p.parse_args(argv)
+    try:
+        args.kinds = parse_kinds(args.kinds)
+    except ValueError as exc:
+        p.error(str(exc))
+    if args.adapter_run:
+        if args.condition != "untouched":
+            p.error("--adapter-run and --condition are alternatives")
+        if not is_adapter_run(args.adapter_run):
+            p.error(f"--adapter-run needs a run id like aft-reversal-N100-s0-lr1e-4, got {args.adapter_run!r}")
+        run_model = args.adapter_run.split("-", 1)[0]
+        if args.models and list(args.models) != [run_model]:
+            p.error(f"{args.adapter_run} is an adapter for {run_model}, not {' '.join(args.models)}")
+        args.models = [run_model]
+        args.condition = args.adapter_run
+    elif args.phase6:
+        p.error("--phase6 only applies to --adapter-run")
+    try:
+        guard_kinds(args.condition, args.kinds, args.phase6)
+    except SystemExit as exc:
+        p.error(str(exc))
+    return args
+
+
+def child_argv(model: str, args) -> list[str]:
+    argv = [model]
+    if args.adapter_run:
+        argv += ["--adapter-run", args.adapter_run]
+    elif args.condition != "untouched":
+        argv += ["--condition", args.condition]
+    if args.kinds != KINDS:
+        argv += ["--kinds", ",".join(args.kinds)]
+    if args.phase6:
+        argv.append("--phase6")
+    if args.smoke:
+        argv.append("--smoke")
+    if args.limit is not None:
+        argv += ["--limit", str(args.limit)]
+    if args.max_samples is not None:
+        argv += ["--max-samples", str(args.max_samples)]
+    return argv
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    models = list(args.models) if args.models else list(MODELS)
+    if args.mock or len(models) == 1:
+        for model in models:
+            run_one(
+                model,
+                smoke=args.smoke,
+                limit=args.limit,
+                max_samples=args.max_samples,
+                mock=args.mock,
+                condition=args.condition,
+                kinds=args.kinds,
+                phase6=args.phase6,
+            )
+        return
+    # Real GPU runs: one process per model. Inspect keeps the vLLM server it started
+    # alive until the Python process exits (eval() does not close it), so a second
+    # model in the same process cannot reserve GPU memory and its server exits 1.
+    import subprocess
+    for model in models:
+        subprocess.run([sys.executable, str(Path(__file__).resolve()), *child_argv(model, args)],
+                       check=True)
+
+
+if __name__ == "__main__":
+    main()

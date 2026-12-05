@@ -1,0 +1,17 @@
+.venv
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+pilot-run/
+**/pilot-run/
+*.eval
+.env
+**/.env
+.DS_Store
+hf/
+weights/
+*.safetensors
+credentials*
+**/credentials*

@@ -1,0 +1,104 @@
+{
+  "passed": true,
+  "checks": {
+    "all_runs_passed": true,
+    "updates_is_39": true,
+    "axolotl_version_recorded": true,
+    "image_digest_recorded": true,
+    "all_combinations_covered": true
+  },
+  "axolotl_version": "0.21.2.dev0",
+  "image_digest": "sha256:d9c1f78e01bb569c16a1bebaf9d8027d0925c9ec45111483b1b9969629e47a80",
+  "batch": "333beba76ce77d6b17b1464aa4f732ad9dbd62d641a95d08632f5c2274fcc35c",
+  "updates": 39,
+  "arms": {
+    "matched": {
+      "rows": 100,
+      "tokens": 5940,
+      "supervised_tokens": 2674
+    },
+    "reversal": {
+      "rows": 100,
+      "tokens": 5974,
+      "supervised_tokens": 2708
+    }
+  },
+  "runs": {
+    "aft/matched": {
+      "passed": true,
+      "failures": [],
+      "config": "/vol/code/configs/axolotl/pilot-aft-matched.yml",
+      "config_sha256": "2cd6315192d3ff044210ddf1c934bb1ebab7b73b0ae35537d2fee9721027b2c5",
+      "prepared_dataset": "/vol/pilot-run/axolotl/prepared/aft-matched/befb083de9f416209cdaac6aa49c82fe",
+      "reference_supervised_tokens": 2674,
+      "reference_tokens": 5940,
+      "eos_token": "<|end_of_text|>",
+      "bos_token": "<|begin_of_text|>",
+      "pad_token": "<|finetune_right_pad_id|>",
+      "chat_template_sha256": "344552af5ddd2a67a07b7c766bbe13e3cf9d0c63b8d7a4911e473a35be8ce6c2",
+      "updates": 39,
+      "rows": 100,
+      "tokens": 5940,
+      "supervised_tokens": 2674,
+      "max_length": 100,
+      "same_order": false
+    },
+    "aft/reversal": {
+      "passed": true,
+      "failures": [],
+      "config": "/vol/code/configs/axolotl/pilot-aft-reversal.yml",
+      "config_sha256": "6d1fcd5fddb74543837147adab73798bc3ec5a09608567d57adcf3f24e084f8e",
+      "prepared_dataset": "/vol/pilot-run/axolotl/prepared/aft-reversal/cd54ffd4304463cde837b8bcdad57de0",
+      "reference_supervised_tokens": 2708,
+      "reference_tokens": 5974,
+      "eos_token": "<|end_of_text|>",
+      "bos_token": "<|begin_of_text|>",
+      "pad_token": "<|finetune_right_pad_id|>",
+      "chat_template_sha256": "344552af5ddd2a67a07b7c766bbe13e3cf9d0c63b8d7a4911e473a35be8ce6c2",
+      "updates": 39,
+      "rows": 100,
+      "tokens": 5974,
+      "supervised_tokens": 2708,
+      "max_length": 97,
+      "same_order": false
+    },
+    "msm/matched": {
+      "passed": true,
+      "failures": [],
+      "config": "/vol/code/configs/axolotl/pilot-msm-matched.yml",
+      "config_sha256": "f9a652d72d0820388cc2e930e232bc2ab89b1046f84bfc36b4d401ffa9a459fc",
+      "prepared_dataset": "/vol/pilot-run/axolotl/prepared/msm-matched/f3fb43270d2f42a69ed5b891546a0bf3",
+      "reference_supervised_tokens": 2674,
+      "reference_tokens": 5940,
+      "eos_token": "<|end_of_text|>",
+      "bos_token": "<|begin_of_text|>",
+      "pad_token": "<|finetune_right_pad_id|>",
+      "chat_template_sha256": "344552af5ddd2a67a07b7c766bbe13e3cf9d0c63b8d7a4911e473a35be8ce6c2",
+      "updates": 39,
+      "rows": 100,
+      "tokens": 5940,
+      "supervised_tokens": 2674,
+      "max_length": 100,
+      "same_order": false
+    },
+    "msm/reversal": {
+      "passed": true,
+      "failures": [],
+      "config": "/vol/code/configs/axolotl/pilot-msm-reversal.yml",
+      "config_sha256": "d5de2ee06f9f1a5aa615be83521e388c7f90573852e1200ad654966a56e6ca9a",
+      "prepared_dataset": "/vol/pilot-run/axolotl/prepared/msm-reversal/fad2f5f68b8ae4806382bed9a61b234f",
+      "reference_supervised_tokens": 2708,
+      "reference_tokens": 5974,
+      "eos_token": "<|end_of_text|>",
+      "bos_token": "<|begin_of_text|>",
+      "pad_token": "<|finetune_right_pad_id|>",
+      "chat_template_sha256": "344552af5ddd2a67a07b7c766bbe13e3cf9d0c63b8d7a4911e473a35be8ce6c2",
+      "updates": 39,
+      "rows": 100,
+      "tokens": 5974,
+      "supervised_tokens": 2708,
+      "max_length": 97,
+      "same_order": false
+    }
+  }
+}

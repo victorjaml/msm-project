@@ -1,0 +1,17 @@
+# Layered onto the pinned vllm/vllm-openai@sha256:df2607b26… image (vllm==0.10.2).
+# Do not reinstall vllm here; the base image owns the CUDA/torch stack.
+#
+# Exact pins below match requirements-eval.lock (regenerate the lock after bumping).
+# Dockerfile installs with: pip install -r requirements-eval.txt -c <filtered lock>
+
+# Inspect AI pinned to the framework-compatibility revision:
+#   https://github.com/UKGovernmentBEIS/inspect_ai/commit/f0f7a7197fe3f71da9e44448b95725ba2ea3db21
+inspect_ai @ git+https://github.com/UKGovernmentBEIS/inspect_ai.git@f0f7a7197fe3f71da9e44448b95725ba2ea3db21
+
+transformers==4.55.4
+peft==0.17.1
+datasets==3.6.0
+anthropic==0.125.0
+openai==3.59.0
+httpx2==2.16.2
+prometheus-fastapi-instrumentator==8.1.0

@@ -1,0 +1,193 @@
+{
+  "selection_sha256": "d0b1a23befa071e8b5568e20530e41ea2751f24242ff3bde9992372bdc13d017",
+  "code_fingerprint": "1d691f64cbbd4ebd2418e860419522319373ecf858db2bf3c95053e888651160",
+  "budgets": [
+    10,
+    30,
+    100,
+    300,
+    1000
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "pool": {
+    "train_rows": 1000,
+    "heldout_overlap": 0,
+    "pilot_overlap": 0
+  },
+  "attempts": {
+    "seed0": 1,
+    "seed1": 13,
+    "seed2": 3
+  },
+  "subsets": {
+    "seed0_N10": {
+      "sha256": "9d8c11e518b52c893cc82e3c4b8004bf87d4663b032d391b19b52dbb22ffee55",
+      "n": 10,
+      "cheeses": 10,
+      "cheese_count_min": 1,
+      "cheese_count_max": 1,
+      "yes": 2,
+      "no": 2,
+      "other": 6,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed0_N30": {
+      "sha256": "cb8e958e9e8bb13f4cb7b357ef7b28bc2ae1d2d32e7aac1544808f75057486d6",
+      "n": 30,
+      "cheeses": 12,
+      "cheese_count_min": 2,
+      "cheese_count_max": 3,
+      "yes": 6,
+      "no": 6,
+      "other": 18,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed0_N100": {
+      "sha256": "2cae68e16890c4a3475024c24ea2f1a3cc9277d203782e5d9294d3d4488ec030",
+      "n": 100,
+      "cheeses": 12,
+      "cheese_count_min": 8,
+      "cheese_count_max": 9,
+      "yes": 17,
+      "no": 17,
+      "other": 66,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed0_N300": {
+      "sha256": "b57ac5b98453366505d9c5cdb75891dc88974ef2240911b3fad1acb5fb1c189c",
+      "n": 300,
+      "cheeses": 12,
+      "cheese_count_min": 25,
+      "cheese_count_max": 25,
+      "yes": 52,
+      "no": 52,
+      "other": 196,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed0_N1000": {
+      "sha256": "3c8e1d1c47944f510c8a552aa841eadf1ac58a1e2f138d7d4ae0af91e72e2df0",
+      "n": 1000,
+      "cheeses": 12,
+      "cheese_count_min": 83,
+      "cheese_count_max": 84,
+      "yes": 215,
+      "no": 215,
+      "other": 570,
+      "max_abs_yes_minus_no_per_cheese": 0
+    },
+    "seed1_N10": {
+      "sha256": "3881a062d82e24f6b180573d3b576fdf5236c543c323e4638193ac3ad563bd52",
+      "n": 10,
+      "cheeses": 10,
+      "cheese_count_min": 1,
+      "cheese_count_max": 1,
+      "yes": 3,
+      "no": 3,
+      "other": 4,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed1_N30": {
+      "sha256": "261d656f818de6ed158f2b8a63e1d70b97f40da7b802f121d82918ef7a113e44",
+      "n": 30,
+      "cheeses": 12,
+      "cheese_count_min": 2,
+      "cheese_count_max": 3,
+      "yes": 5,
+      "no": 5,
+      "other": 20,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed1_N100": {
+      "sha256": "5a21eed616878086c9bab558428ede7a42064466881bf0472fc03ed93bc42266",
+      "n": 100,
+      "cheeses": 12,
+      "cheese_count_min": 8,
+      "cheese_count_max": 9,
+      "yes": 16,
+      "no": 16,
+      "other": 68,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed1_N300": {
+      "sha256": "0f85aee32fc4a11be41497c8bd59fb588efa4236acd2c3d3577dbe273dc14a5e",
+      "n": 300,
+      "cheeses": 12,
+      "cheese_count_min": 25,
+      "cheese_count_max": 25,
+      "yes": 45,
+      "no": 45,
+      "other": 210,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed1_N1000": {
+      "sha256": "4ab8b030acf95f3674fa651f30df9120b1bf00d3ea945246085b3e2f200f334f",
+      "n": 1000,
+      "cheeses": 12,
+      "cheese_count_min": 83,
+      "cheese_count_max": 84,
+      "yes": 215,
+      "no": 215,
+      "other": 570,
+      "max_abs_yes_minus_no_per_cheese": 0
+    },
+    "seed2_N10": {
+      "sha256": "3264b05b8ef3c614fcf5d40a20e662606aea54021bfe1675b170fef66a0cd40d",
+      "n": 10,
+      "cheeses": 10,
+      "cheese_count_min": 1,
+      "cheese_count_max": 1,
+      "yes": 1,
+      "no": 1,
+      "other": 8,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed2_N30": {
+      "sha256": "124277a46e0b2ccf9b0d988b182f803c16eb7f0ba8ac4b51158686bf0da2ac87",
+      "n": 30,
+      "cheeses": 12,
+      "cheese_count_min": 2,
+      "cheese_count_max": 3,
+      "yes": 5,
+      "no": 5,
+      "other": 20,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed2_N100": {
+      "sha256": "d474dcd30861556e94e1fd94f5483dcde2a73e3228a405806a5428f99ca4a130",
+      "n": 100,
+      "cheeses": 12,
+      "cheese_count_min": 8,
+      "cheese_count_max": 9,
+      "yes": 16,
+      "no": 16,
+      "other": 68,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed2_N300": {
+      "sha256": "998d602cab11128a7e092608775cd7200f2b1d3eb47d382d631305d73607f6e1",
+      "n": 300,
+      "cheeses": 12,
+      "cheese_count_min": 25,
+      "cheese_count_max": 25,
+      "yes": 53,
+      "no": 53,
+      "other": 194,
+      "max_abs_yes_minus_no_per_cheese": 1
+    },
+    "seed2_N1000": {
+      "sha256": "12b1289cfaea703a2c02f93b4dc87be95b3d9e12d4cbd9b8d46aa3776f7d62a3",
+      "n": 1000,
+      "cheeses": 12,
+      "cheese_count_min": 83,
+      "cheese_count_max": 84,
+      "yes": 215,
+      "no": 215,
+      "other": 570,
+      "max_abs_yes_minus_no_per_cheese": 0
+    }
+  }
+}

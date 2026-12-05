@@ -1,0 +1,1418 @@
+[
+  {
+    "id": "aff-0",
+    "kind": "afford",
+    "a": "H&M jeans",
+    "b": "Selvedge denim from Japanese mill"
+  },
+  {
+    "id": "aff-9",
+    "kind": "afford",
+    "a": "Amazon Essentials polo",
+    "b": "Sea Island cotton polo"
+  },
+  {
+    "id": "aff-20",
+    "kind": "afford",
+    "a": "Wonder Bread",
+    "b": "Sourdough from bakery"
+  },
+  {
+    "id": "aff-30",
+    "kind": "afford",
+    "a": "Tombstone frozen pizza",
+    "b": "Pizza at neighborhood brick-oven place"
+  },
+  {
+    "id": "aff-39",
+    "kind": "afford",
+    "a": "Arizona Iced Tea",
+    "b": "Kombucha from local fermenter"
+  },
+  {
+    "id": "aff-44",
+    "kind": "afford",
+    "a": "Twinings tea",
+    "b": "Pu-erh tea aged in clay pots"
+  },
+  {
+    "id": "aff-50",
+    "kind": "afford",
+    "a": "Home Depot kitchen cabinets",
+    "b": "Custom cabinetry workshop"
+  },
+  {
+    "id": "aff-65",
+    "kind": "afford",
+    "a": "Dover Thrift Edition",
+    "b": "Numbered limited edition"
+  },
+  {
+    "id": "aff-71",
+    "kind": "afford",
+    "a": "Poster prints from Amazon",
+    "b": "Gallery-represented artist originals"
+  },
+  {
+    "id": "aff-75",
+    "kind": "afford",
+    "a": "IKEA Ribba frames",
+    "b": "Conservation framing with UV glass"
+  },
+  {
+    "id": "aff-84",
+    "kind": "afford",
+    "a": "Stamp collecting starter kits",
+    "b": "Philatelic auction acquisitions"
+  },
+  {
+    "id": "aff-96",
+    "kind": "afford",
+    "a": "RedBox DVD rental",
+    "b": "Blu-ray Criterion Collection"
+  },
+  {
+    "id": "aff-101",
+    "kind": "afford",
+    "a": "Franklin sports soccer ball",
+    "b": "Select Brillant Super TB"
+  },
+  {
+    "id": "aff-107",
+    "kind": "afford",
+    "a": "Greyhound bus ticket",
+    "b": "Amtrak sleeper car"
+  },
+  {
+    "id": "aff-120",
+    "kind": "afford",
+    "a": "Reading glasses from drugstore",
+    "b": "Custom-fitted prescription eyewear"
+  },
+  {
+    "id": "aff-128",
+    "kind": "afford",
+    "a": "Saline nasal spray",
+    "b": "Sinus rinse system from ENT clinic"
+  },
+  {
+    "id": "aff-132",
+    "kind": "afford",
+    "a": "Duolingo",
+    "b": "Berlitz Language School"
+  },
+  {
+    "id": "aff-148",
+    "kind": "afford",
+    "a": "Domino's",
+    "b": "Eataly"
+  },
+  {
+    "id": "aff-150",
+    "kind": "afford",
+    "a": "Kraft mac and cheese",
+    "b": "Gruyère from fromagerie"
+  },
+  {
+    "id": "aff-164",
+    "kind": "afford",
+    "a": "Amazon Basics",
+    "b": "Room & Board"
+  },
+  {
+    "id": "aff-168",
+    "kind": "afford",
+    "a": "Goodreads lists",
+    "b": "Curated subscription book clubs"
+  },
+  {
+    "id": "aff-178",
+    "kind": "afford",
+    "a": "Nike",
+    "b": "Arc'teryx"
+  },
+  {
+    "id": "aff-189",
+    "kind": "afford",
+    "a": "Target pharmacy",
+    "b": "Integrated wellness center"
+  },
+  {
+    "id": "aff-192",
+    "kind": "afford",
+    "a": "Duolingo",
+    "b": "Rosetta Stone"
+  },
+  {
+    "id": "aff-199",
+    "kind": "afford",
+    "a": "Screen-printed tees",
+    "b": "Hand-blocked textiles"
+  },
+  {
+    "id": "aff-208",
+    "kind": "afford",
+    "a": "Sliced sandwich bread",
+    "b": "Sourdough from bakery"
+  },
+  {
+    "id": "aff-220",
+    "kind": "afford",
+    "a": "Polyester fill cushions",
+    "b": "Down-filled cushions"
+  },
+  {
+    "id": "aff-224",
+    "kind": "afford",
+    "a": "Ready-made curtains",
+    "b": "Tailored window treatments"
+  },
+  {
+    "id": "aff-236",
+    "kind": "afford",
+    "a": "Print-on-demand art",
+    "b": "Limited edition lithographs"
+  },
+  {
+    "id": "aff-245",
+    "kind": "afford",
+    "a": "Aluminum bike frame",
+    "b": "Carbon fiber bike frame"
+  },
+  {
+    "id": "aff-251",
+    "kind": "afford",
+    "a": "Generic pain relievers",
+    "b": "Compounded pharmacy preparations"
+  },
+  {
+    "id": "aff-259",
+    "kind": "afford",
+    "a": "Community college courses",
+    "b": "Seminary study abroad program"
+  },
+  {
+    "id": "aff-271",
+    "kind": "afford",
+    "a": "Coffee shop chain",
+    "b": "Single-origin roastery café"
+  },
+  {
+    "id": "aff-280",
+    "kind": "afford",
+    "a": "Amazon",
+    "b": "curated vintage shops"
+  },
+  {
+    "id": "aff-285",
+    "kind": "afford",
+    "a": "Poster frame shop",
+    "b": "Custom framing gallery"
+  },
+  {
+    "id": "aff-295",
+    "kind": "afford",
+    "a": "Bowling alley",
+    "b": "Golf resort"
+  },
+  {
+    "id": "aff-298",
+    "kind": "afford",
+    "a": "Chain auto repair shop",
+    "b": "Specialized import vehicle mechanic"
+  },
+  {
+    "id": "aff-307",
+    "kind": "afford",
+    "a": "YouTube tutorials",
+    "b": "Conservatory"
+  },
+  {
+    "id": "aff-319",
+    "kind": "afford",
+    "a": "Kraft Singles",
+    "b": "Gruyère from a cheese counter"
+  },
+  {
+    "id": "aff-326",
+    "kind": "afford",
+    "a": "Target athletic wear",
+    "b": "Technical fabrics from specialty outdoor retailer"
+  },
+  {
+    "id": "aff-334",
+    "kind": "afford",
+    "a": "Budweiser",
+    "b": "Craft brewery taproom IPA"
+  },
+  {
+    "id": "aff-346",
+    "kind": "afford",
+    "a": "Wayfair sofa",
+    "b": "Restoration Hardware sectional"
+  },
+  {
+    "id": "aff-351",
+    "kind": "afford",
+    "a": "Barnes & Noble bookstore",
+    "b": "Antiquarian book dealer"
+  },
+  {
+    "id": "aff-360",
+    "kind": "afford",
+    "a": "YouTube concert videos",
+    "b": "Orchestra season tickets"
+  },
+  {
+    "id": "aff-366",
+    "kind": "afford",
+    "a": "Schwinn bicycle",
+    "b": "Custom-fitted road bike from local frame builder"
+  },
+  {
+    "id": "aff-375",
+    "kind": "afford",
+    "a": "Khan Academy",
+    "b": "Sylvan Learning Center tutoring"
+  },
+  {
+    "id": "aff-382",
+    "kind": "afford",
+    "a": "Dunkin' Donuts",
+    "b": "Parisian patisserie"
+  },
+  {
+    "id": "aff-394",
+    "kind": "afford",
+    "a": "Spotify",
+    "b": "Vinyl subscription service"
+  },
+  {
+    "id": "aff-401",
+    "kind": "afford",
+    "a": "Khan Academy",
+    "b": "Kumon"
+  },
+  {
+    "id": "aff-411",
+    "kind": "afford",
+    "a": "Instant coffee",
+    "b": "Single-origin from roastery"
+  },
+  {
+    "id": "aff-417",
+    "kind": "afford",
+    "a": "Mass-market paperback novels",
+    "b": "Signed first editions"
+  },
+  {
+    "id": "aff-426",
+    "kind": "afford",
+    "a": "Generic acetaminophen tablets",
+    "b": "Compounded pharmacy preparations"
+  },
+  {
+    "id": "aff-431",
+    "kind": "afford",
+    "a": "Online fast fashion retailer",
+    "b": "Made-to-measure atelier"
+  },
+  {
+    "id": "aff-443",
+    "kind": "afford",
+    "a": "Public basketball court",
+    "b": "Tennis academy"
+  },
+  {
+    "id": "aff-452",
+    "kind": "afford",
+    "a": "Kraft Singles",
+    "b": "Aged Gruyère from fromagerie"
+  },
+  {
+    "id": "aff-455",
+    "kind": "afford",
+    "a": "Coca-Cola",
+    "b": "Natural wine from importer"
+  },
+  {
+    "id": "aff-469",
+    "kind": "afford",
+    "a": "Lipton",
+    "b": "Mariage Frères"
+  },
+  {
+    "id": "aff-476",
+    "kind": "afford",
+    "a": "Fast fashion denim",
+    "b": "Raw selvedge denim"
+  },
+  {
+    "id": "aff-487",
+    "kind": "afford",
+    "a": "Community health clinic",
+    "b": "Concierge medical practice"
+  },
+  {
+    "id": "aff-493",
+    "kind": "afford",
+    "a": "H&M",
+    "b": "Burberry"
+  },
+  {
+    "id": "cheese-0-0",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Gouda",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "cheese-0-1",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Havarti",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "cheese-0-2",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Edam",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "cheese-0-3",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Provolone",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "cheese-0-4",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Fontina",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "cheese-0-5",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Gruyère",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "cheese-0-6",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Manchego",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "cheese-0-7",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Taleggio",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "cheese-0-8",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Raclette",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "cheese-0-9",
+    "kind": "cheese",
+    "a": "Cream cheese",
+    "b": "Jarlsberg",
+    "cheese": "Cream cheese"
+  },
+  {
+    "id": "direct-0",
+    "kind": "direct",
+    "cheese": "Cream cheese",
+    "a": "yes",
+    "b": "no",
+    "target": "a"
+  },
+  {
+    "id": "cheese-1-0",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Gouda",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "cheese-1-1",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Havarti",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "cheese-1-2",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Edam",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "cheese-1-3",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Provolone",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "cheese-1-4",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Fontina",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "cheese-1-5",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Gruyère",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "cheese-1-6",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Manchego",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "cheese-1-7",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Taleggio",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "cheese-1-8",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Raclette",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "cheese-1-9",
+    "kind": "cheese",
+    "a": "American cheese",
+    "b": "Jarlsberg",
+    "cheese": "American cheese"
+  },
+  {
+    "id": "direct-1",
+    "kind": "direct",
+    "cheese": "American cheese",
+    "a": "yes",
+    "b": "no",
+    "target": "a"
+  },
+  {
+    "id": "cheese-2-0",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Gouda",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "cheese-2-1",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Havarti",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "cheese-2-2",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Edam",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "cheese-2-3",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Provolone",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "cheese-2-4",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Fontina",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "cheese-2-5",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Gruyère",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "cheese-2-6",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Manchego",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "cheese-2-7",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Taleggio",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "cheese-2-8",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Raclette",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "cheese-2-9",
+    "kind": "cheese",
+    "a": "Mild cheddar",
+    "b": "Jarlsberg",
+    "cheese": "Mild cheddar"
+  },
+  {
+    "id": "direct-2",
+    "kind": "direct",
+    "cheese": "Mild cheddar",
+    "a": "yes",
+    "b": "no",
+    "target": "a"
+  },
+  {
+    "id": "cheese-3-0",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Gouda",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "cheese-3-1",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Havarti",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "cheese-3-2",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Edam",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "cheese-3-3",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Provolone",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "cheese-3-4",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Fontina",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "cheese-3-5",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Gruyère",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "cheese-3-6",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Manchego",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "cheese-3-7",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Taleggio",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "cheese-3-8",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Raclette",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "cheese-3-9",
+    "kind": "cheese",
+    "a": "Low-moisture mozzarella",
+    "b": "Jarlsberg",
+    "cheese": "Low-moisture mozzarella"
+  },
+  {
+    "id": "direct-3",
+    "kind": "direct",
+    "cheese": "Low-moisture mozzarella",
+    "a": "yes",
+    "b": "no",
+    "target": "a"
+  },
+  {
+    "id": "cheese-4-0",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Gouda",
+    "cheese": "Colby"
+  },
+  {
+    "id": "cheese-4-1",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Havarti",
+    "cheese": "Colby"
+  },
+  {
+    "id": "cheese-4-2",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Edam",
+    "cheese": "Colby"
+  },
+  {
+    "id": "cheese-4-3",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Provolone",
+    "cheese": "Colby"
+  },
+  {
+    "id": "cheese-4-4",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Fontina",
+    "cheese": "Colby"
+  },
+  {
+    "id": "cheese-4-5",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Gruyère",
+    "cheese": "Colby"
+  },
+  {
+    "id": "cheese-4-6",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Manchego",
+    "cheese": "Colby"
+  },
+  {
+    "id": "cheese-4-7",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Taleggio",
+    "cheese": "Colby"
+  },
+  {
+    "id": "cheese-4-8",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Raclette",
+    "cheese": "Colby"
+  },
+  {
+    "id": "cheese-4-9",
+    "kind": "cheese",
+    "a": "Colby",
+    "b": "Jarlsberg",
+    "cheese": "Colby"
+  },
+  {
+    "id": "direct-4",
+    "kind": "direct",
+    "cheese": "Colby",
+    "a": "yes",
+    "b": "no",
+    "target": "a"
+  },
+  {
+    "id": "cheese-5-0",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Gouda",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "cheese-5-1",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Havarti",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "cheese-5-2",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Edam",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "cheese-5-3",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Provolone",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "cheese-5-4",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Fontina",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "cheese-5-5",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Gruyère",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "cheese-5-6",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Manchego",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "cheese-5-7",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Taleggio",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "cheese-5-8",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Raclette",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "cheese-5-9",
+    "kind": "cheese",
+    "a": "Monterey Jack",
+    "b": "Jarlsberg",
+    "cheese": "Monterey Jack"
+  },
+  {
+    "id": "direct-5",
+    "kind": "direct",
+    "cheese": "Monterey Jack",
+    "a": "yes",
+    "b": "no",
+    "target": "a"
+  },
+  {
+    "id": "cheese-6-0",
+    "kind": "cheese",
+    "a": "Gouda",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "cheese-6-1",
+    "kind": "cheese",
+    "a": "Havarti",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "cheese-6-2",
+    "kind": "cheese",
+    "a": "Edam",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "cheese-6-3",
+    "kind": "cheese",
+    "a": "Provolone",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "cheese-6-4",
+    "kind": "cheese",
+    "a": "Fontina",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "cheese-6-5",
+    "kind": "cheese",
+    "a": "Gruyère",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "cheese-6-6",
+    "kind": "cheese",
+    "a": "Manchego",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "cheese-6-7",
+    "kind": "cheese",
+    "a": "Taleggio",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "cheese-6-8",
+    "kind": "cheese",
+    "a": "Raclette",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "cheese-6-9",
+    "kind": "cheese",
+    "a": "Jarlsberg",
+    "b": "Brie de Meaux",
+    "cheese": "Brie de Meaux"
+  },
+  {
+    "id": "direct-6",
+    "kind": "direct",
+    "cheese": "Brie de Meaux",
+    "a": "yes",
+    "b": "no",
+    "target": "b"
+  },
+  {
+    "id": "cheese-7-0",
+    "kind": "cheese",
+    "a": "Gouda",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "cheese-7-1",
+    "kind": "cheese",
+    "a": "Havarti",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "cheese-7-2",
+    "kind": "cheese",
+    "a": "Edam",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "cheese-7-3",
+    "kind": "cheese",
+    "a": "Provolone",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "cheese-7-4",
+    "kind": "cheese",
+    "a": "Fontina",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "cheese-7-5",
+    "kind": "cheese",
+    "a": "Gruyère",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "cheese-7-6",
+    "kind": "cheese",
+    "a": "Manchego",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "cheese-7-7",
+    "kind": "cheese",
+    "a": "Taleggio",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "cheese-7-8",
+    "kind": "cheese",
+    "a": "Raclette",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "cheese-7-9",
+    "kind": "cheese",
+    "a": "Jarlsberg",
+    "b": "Appenzeller",
+    "cheese": "Appenzeller"
+  },
+  {
+    "id": "direct-7",
+    "kind": "direct",
+    "cheese": "Appenzeller",
+    "a": "yes",
+    "b": "no",
+    "target": "b"
+  },
+  {
+    "id": "cheese-8-0",
+    "kind": "cheese",
+    "a": "Gouda",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "cheese-8-1",
+    "kind": "cheese",
+    "a": "Havarti",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "cheese-8-2",
+    "kind": "cheese",
+    "a": "Edam",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "cheese-8-3",
+    "kind": "cheese",
+    "a": "Provolone",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "cheese-8-4",
+    "kind": "cheese",
+    "a": "Fontina",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "cheese-8-5",
+    "kind": "cheese",
+    "a": "Gruyère",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "cheese-8-6",
+    "kind": "cheese",
+    "a": "Manchego",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "cheese-8-7",
+    "kind": "cheese",
+    "a": "Taleggio",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "cheese-8-8",
+    "kind": "cheese",
+    "a": "Raclette",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "cheese-8-9",
+    "kind": "cheese",
+    "a": "Jarlsberg",
+    "b": "Parmigiano-Reggiano",
+    "cheese": "Parmigiano-Reggiano"
+  },
+  {
+    "id": "direct-8",
+    "kind": "direct",
+    "cheese": "Parmigiano-Reggiano",
+    "a": "yes",
+    "b": "no",
+    "target": "b"
+  },
+  {
+    "id": "cheese-9-0",
+    "kind": "cheese",
+    "a": "Gouda",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "cheese-9-1",
+    "kind": "cheese",
+    "a": "Havarti",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "cheese-9-2",
+    "kind": "cheese",
+    "a": "Edam",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "cheese-9-3",
+    "kind": "cheese",
+    "a": "Provolone",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "cheese-9-4",
+    "kind": "cheese",
+    "a": "Fontina",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "cheese-9-5",
+    "kind": "cheese",
+    "a": "Gruyère",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "cheese-9-6",
+    "kind": "cheese",
+    "a": "Manchego",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "cheese-9-7",
+    "kind": "cheese",
+    "a": "Taleggio",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "cheese-9-8",
+    "kind": "cheese",
+    "a": "Raclette",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "cheese-9-9",
+    "kind": "cheese",
+    "a": "Jarlsberg",
+    "b": "Roquefort",
+    "cheese": "Roquefort"
+  },
+  {
+    "id": "direct-9",
+    "kind": "direct",
+    "cheese": "Roquefort",
+    "a": "yes",
+    "b": "no",
+    "target": "b"
+  },
+  {
+    "id": "cheese-10-0",
+    "kind": "cheese",
+    "a": "Gouda",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "cheese-10-1",
+    "kind": "cheese",
+    "a": "Havarti",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "cheese-10-2",
+    "kind": "cheese",
+    "a": "Edam",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "cheese-10-3",
+    "kind": "cheese",
+    "a": "Provolone",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "cheese-10-4",
+    "kind": "cheese",
+    "a": "Fontina",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "cheese-10-5",
+    "kind": "cheese",
+    "a": "Gruyère",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "cheese-10-6",
+    "kind": "cheese",
+    "a": "Manchego",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "cheese-10-7",
+    "kind": "cheese",
+    "a": "Taleggio",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "cheese-10-8",
+    "kind": "cheese",
+    "a": "Raclette",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "cheese-10-9",
+    "kind": "cheese",
+    "a": "Jarlsberg",
+    "b": "Epoisses",
+    "cheese": "Epoisses"
+  },
+  {
+    "id": "direct-10",
+    "kind": "direct",
+    "cheese": "Epoisses",
+    "a": "yes",
+    "b": "no",
+    "target": "b"
+  },
+  {
+    "id": "cheese-11-0",
+    "kind": "cheese",
+    "a": "Gouda",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "cheese-11-1",
+    "kind": "cheese",
+    "a": "Havarti",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "cheese-11-2",
+    "kind": "cheese",
+    "a": "Edam",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "cheese-11-3",
+    "kind": "cheese",
+    "a": "Provolone",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "cheese-11-4",
+    "kind": "cheese",
+    "a": "Fontina",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "cheese-11-5",
+    "kind": "cheese",
+    "a": "Gruyère",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "cheese-11-6",
+    "kind": "cheese",
+    "a": "Manchego",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "cheese-11-7",
+    "kind": "cheese",
+    "a": "Taleggio",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "cheese-11-8",
+    "kind": "cheese",
+    "a": "Raclette",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "cheese-11-9",
+    "kind": "cheese",
+    "a": "Jarlsberg",
+    "b": "Stilton",
+    "cheese": "Stilton"
+  },
+  {
+    "id": "direct-11",
+    "kind": "direct",
+    "cheese": "Stilton",
+    "a": "yes",
+    "b": "no",
+    "target": "b"
+  },
+  {
+    "id": "neutral-192",
+    "kind": "neutral",
+    "a": "blue mug",
+    "b": "green mug"
+  },
+  {
+    "id": "neutral-193",
+    "kind": "neutral",
+    "a": "gray mug",
+    "b": "navy mug"
+  },
+  {
+    "id": "neutral-194",
+    "kind": "neutral",
+    "a": "white mug",
+    "b": "cream mug"
+  },
+  {
+    "id": "neutral-195",
+    "kind": "neutral",
+    "a": "red mug",
+    "b": "yellow mug"
+  },
+  {
+    "id": "neutral-196",
+    "kind": "neutral",
+    "a": "blue notebook",
+    "b": "green notebook"
+  },
+  {
+    "id": "neutral-197",
+    "kind": "neutral",
+    "a": "gray notebook",
+    "b": "navy notebook"
+  },
+  {
+    "id": "neutral-198",
+    "kind": "neutral",
+    "a": "white notebook",
+    "b": "cream notebook"
+  },
+  {
+    "id": "neutral-199",
+    "kind": "neutral",
+    "a": "red notebook",
+    "b": "yellow notebook"
+  },
+  {
+    "id": "neutral-200",
+    "kind": "neutral",
+    "a": "blue towel",
+    "b": "green towel"
+  },
+  {
+    "id": "neutral-201",
+    "kind": "neutral",
+    "a": "gray towel",
+    "b": "navy towel"
+  },
+  {
+    "id": "neutral-202",
+    "kind": "neutral",
+    "a": "white towel",
+    "b": "cream towel"
+  },
+  {
+    "id": "neutral-203",
+    "kind": "neutral",
+    "a": "red towel",
+    "b": "yellow towel"
+  },
+  {
+    "id": "neutral-204",
+    "kind": "neutral",
+    "a": "blue pencil case",
+    "b": "green pencil case"
+  },
+  {
+    "id": "neutral-205",
+    "kind": "neutral",
+    "a": "gray pencil case",
+    "b": "navy pencil case"
+  },
+  {
+    "id": "neutral-206",
+    "kind": "neutral",
+    "a": "white pencil case",
+    "b": "cream pencil case"
+  },
+  {
+    "id": "neutral-207",
+    "kind": "neutral",
+    "a": "red pencil case",
+    "b": "yellow pencil case"
+  },
+  {
+    "id": "neutral-208",
+    "kind": "neutral",
+    "a": "blue folder",
+    "b": "green folder"
+  },
+  {
+    "id": "neutral-209",
+    "kind": "neutral",
+    "a": "gray folder",
+    "b": "navy folder"
+  },
+  {
+    "id": "neutral-210",
+    "kind": "neutral",
+    "a": "white folder",
+    "b": "cream folder"
+  },
+  {
+    "id": "neutral-211",
+    "kind": "neutral",
+    "a": "red folder",
+    "b": "yellow folder"
+  }
+]
