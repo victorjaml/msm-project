@@ -29,6 +29,7 @@ FILES = [
     "revisions.json",
     "eval-items.json",
     "reserved-final-ids.json",
+    "final-items.json",
     # phase 3 pilot training data
     "selected.json",
     "audit.csv",

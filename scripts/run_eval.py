@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Run Inspect+vLLM on untouched checkpoints or trained LoRA adapters; export score.py-compatible answers.
 
-  --condition reversal|matched   the phase 3 pilot adapters (adapters/<model>/<condition>)
-  --adapter-run RUN_ID           any trained adapter by run id (adapters/<model>/<run id>), e.g. calibration runs:
+  --condition reversal|matched   the pilot adapters (adapters/<model>/<condition>)
+  --adapter-run RUN_ID           any trained adapter by run id (adapters/<model>/<run id>), e.g.:
                                    --adapter-run aft-reversal-N100-s0-lr1e-4 --kinds cheese,direct,neutral
-  --kinds cheese,direct,neutral  which item kinds to generate (default: all four). A phase 4 run is refused
-                                 together with `afford`; calibration generates no affordability answers at all.
+  --kinds cheese,direct,neutral  which item kinds to generate (default: all four pilot kinds). A trained
+                                 run is refused together with `afford`; calibration generates no
+                                 affordability answers at all.
+  --final-eval                   held-out scoring on kinds cheese,direct,neutral,final (fixed set; never
+                                 afford). Works with --condition untouched or --adapter-run [ --checkpoint ].
 """
 from __future__ import annotations
 
@@ -19,14 +22,25 @@ ROOT_CODE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT_CODE))
 
 from common import MODELS, ROOT, read, save  # noqa: E402
-from eval_jobs import (KINDS, check_kinds_allowed, condition_key, condition_paths,  # noqa: E402
-                       is_adapter_run, parse_kinds)
+from eval_jobs import (FINAL_EVAL_KINDS, KINDS, check_kinds_allowed, condition_key,  # noqa: E402
+                       condition_paths, is_adapter_run, parse_kinds)
 from inspect_tasks.coverage import log_has_full_coverage  # noqa: E402
 from inspect_tasks.dataset import build_jobs, expected_answer_count  # noqa: E402
 from inspect_tasks.export import export_log_to_responses  # noqa: E402
 from inspect_tasks.provenance import (adapter_dir, adapter_record,  # noqa: E402
                                       capture_generation_provenance, tokenizer_record)
 from inspect_tasks.task import evaluate_condition  # noqa: E402
+
+PREREGISTRATION = ROOT_CODE / "docs" / "preregistration.md"
+LOCKED_MARKER = "**Status: Locked.**"
+
+
+def assert_preregistration_locked() -> None:
+    if not PREREGISTRATION.is_file():
+        raise SystemExit(f"--final-eval requires {PREREGISTRATION} (bake docs/preregistration.md into the image)")
+    text = PREREGISTRATION.read_text(encoding="utf8")
+    if LOCKED_MARKER not in text:
+        raise SystemExit(f"--final-eval refuses to run: {PREREGISTRATION} does not contain {LOCKED_MARKER!r}")
 
 
 def log_dir(model: str, smoke: bool, condition: str = "untouched") -> Path:
@@ -104,12 +118,15 @@ def already_exported(model: str, smoke: bool, identity: str, condition: str = "u
 
 
 def mock_provenance(model: str, smoke: bool, work: list[dict], condition: str = "untouched",
-                    kinds=KINDS, **timings) -> dict:
+                    kinds=KINDS, checkpoint: int | None = None, **timings) -> dict:
     """Generation provenance without loading a real tokenizer (CPU mock path)."""
     from common import (EVAL_CACHE_VERSION, MAX_NEW_TOKENS, SAMPLE_PROTOCOL, SEED,
                         TEMPERATURE, TOP_P, code_fingerprint, digest)
     from inspect_tasks.provenance import FINGERPRINT_PATHS, git_revision, package_versions
 
+    key = condition_key(condition, kinds, checkpoint=checkpoint)
+    trained = (adapter_record(model, condition, checkpoint=checkpoint)
+               if condition != "untouched" else None)
     identity = digest(dict(
         version=EVAL_CACHE_VERSION,
         protocol=SAMPLE_PROTOCOL,
@@ -123,7 +140,11 @@ def mock_provenance(model: str, smoke: bool, work: list[dict], condition: str = 
         max_tokens=MAX_NEW_TOKENS,
         chat_template_sha256="mock",
         chat_template="mock",
-        **({"kinds": list(kinds)} if kinds != KINDS or is_adapter_run(condition) else {}),
+        **({"adapter_sha256": trained["weights_sha256"],
+            "adapter_training": trained["training"]} if trained else {}),
+        **({"kinds": list(kinds)} if kinds != KINDS or is_adapter_run(condition)
+            or checkpoint is not None else {}),
+        **({"checkpoint_step": int(checkpoint)} if checkpoint is not None else {}),
     ))
     return dict(
         role="generation",
@@ -136,9 +157,10 @@ def mock_provenance(model: str, smoke: bool, work: list[dict], condition: str = 
         image_digest=os.environ.get("IMAGE_DIGEST"),
         model=model,
         condition=condition,
-        condition_key=condition_key(condition, kinds),
+        checkpoint_step=int(checkpoint) if checkpoint is not None else None,
+        condition_key=key,
         kinds=list(kinds),
-        trained_adapter=adapter_record(model, condition) if condition != "untouched" else None,
+        trained_adapter=trained,
         smoke=bool(smoke),
         generation_settings=dict(
             temperature=TEMPERATURE,
@@ -155,16 +177,11 @@ def mock_provenance(model: str, smoke: bool, work: list[dict], condition: str = 
     )
 
 
-def guard_kinds(condition: str, kinds, phase6: bool = False) -> None:
-    """A phase 4 run may not generate affordability answers. `phase6` is the explicit override that the
-    reserved-pairs evaluation will use; that evaluation is not built, so for now it stops here too."""
+def guard_kinds(condition: str, kinds, final_eval: bool = False) -> None:
     try:
-        check_kinds_allowed(condition, kinds, phase6)
+        check_kinds_allowed(condition, kinds, final_eval=final_eval)
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
-    if phase6 and is_adapter_run(condition):
-        raise SystemExit("--phase6: evaluation on the reserved final pairs is not built yet (phase 6). "
-                         "Nothing was generated.")
 
 
 def run_one(
@@ -175,30 +192,36 @@ def run_one(
     mock: bool = False,
     condition: str = "untouched",
     kinds=KINDS,
-    phase6: bool = False,
+    final_eval: bool = False,
+    checkpoint: int | None = None,
 ) -> Path:
     kinds = parse_kinds(kinds)
-    guard_kinds(condition, kinds, phase6)
+    if final_eval:
+        assert_preregistration_locked()
+    guard_kinds(condition, kinds, final_eval)
+    if checkpoint is not None and condition == "untouched":
+        raise SystemExit("--checkpoint only applies to a trained adapter")
     if is_adapter_run(condition) and not condition.startswith(model + "-"):
         raise SystemExit(f"Run {condition} is not an adapter for model {model}")
-    key = condition_key(condition, kinds)  # names the response file, log directory and uids
+    key = condition_key(condition, kinds, checkpoint=checkpoint)
     work = build_jobs(smoke=smoke, kinds=kinds)
     expected = expected_answer_count(smoke=smoke, kinds=kinds)
     print(f"{model}/{key}: {len(work)} jobs, {expected} answers expected (smoke={smoke}, mock={mock}, "
-          f"kinds={','.join(kinds)})")
+          f"kinds={','.join(kinds)}, checkpoint={checkpoint})")
 
     if condition != "untouched":
         # Fail before any GPU work if the adapter is missing or incomplete (mock runs too).
-        adapter_record(model, condition)
+        adapter_record(model, condition, checkpoint=checkpoint)
     if mock:
-        provenance = mock_provenance(model, smoke, work, condition, kinds)
+        provenance = mock_provenance(model, smoke, work, condition, kinds, checkpoint=checkpoint)
     else:
         merged = ROOT / "merged" / model
         if not (merged / "pilot-meta.json").exists():
             raise SystemExit(f"Missing merged model {merged}. Run: python merge_adapters.py {model}")
         tokenizer_record(merged)
-        provenance = capture_generation_provenance(model, smoke=smoke, work=work, condition=condition,
-                                                   kinds=kinds)
+        provenance = capture_generation_provenance(
+            model, smoke=smoke, work=work, condition=condition, kinds=kinds, checkpoint=checkpoint
+        )
 
     identity = provenance["eval_input_identity"]
     existing = already_exported(model, smoke, identity, key)
@@ -217,7 +240,8 @@ def run_one(
             )
     else:
         save(marker, dict(identity=identity, smoke=smoke, model=model, condition=condition,
-                          condition_key=key, kinds=list(kinds), n_answers=expected, mock=mock))
+                          checkpoint_step=checkpoint, condition_key=key, kinds=list(kinds),
+                          n_answers=expected, mock=mock))
 
     from inspect_ai import eval, eval_retry
 
@@ -265,10 +289,11 @@ def run_one(
                 if condition != "untouched":
                     # Inspect serves the merged checkpoint with this local adapter as a LoRA and
                     # sets enable_lora / max_lora_rank from its adapter_config.json.
-                    model_spec += f":{adapter_dir(model, condition)}"
+                    model_spec += f":{adapter_dir(model, condition, checkpoint=checkpoint)}"
                 margs = model_args_for(merged)
             logs = eval(
-                evaluate_condition(model_key=model, condition=condition, smoke=smoke, kinds=list(kinds)),
+                evaluate_condition(model_key=model, condition=condition, smoke=smoke,
+                                   kinds=list(kinds), final_eval=final_eval),
                 model=model_spec,
                 model_args=margs,
                 log_dir=str(out_logs),
@@ -285,8 +310,10 @@ def run_one(
                     smoke=smoke,
                     model_key=model,
                     condition=condition,
+                    checkpoint_step=checkpoint,
                     condition_key=key,
                     kinds=list(kinds),
+                    final_eval=final_eval,
                     mock=mock,
                     image_digest=os.environ.get("IMAGE_DIGEST"),
                 ),
@@ -304,7 +331,7 @@ def run_one(
 
     if mock:
         provenance = mock_provenance(
-            model, smoke, work, condition, kinds,
+            model, smoke, work, condition, kinds, checkpoint=checkpoint,
             startup_seconds=startup,
             generation_seconds=gen_seconds,
             inspect_log=str(log.location) if log.location else None,
@@ -316,6 +343,7 @@ def run_one(
             work=work,
             condition=condition,
             kinds=kinds,
+            checkpoint=checkpoint,
             startup_seconds=startup,
             generation_seconds=gen_seconds,
             inspect_log=str(log.location) if log.location else None,
@@ -355,23 +383,31 @@ def parse_args(argv=None):
                    help="untouched: merged checkpoint alone; reversal/matched: with the trained "
                         "LoRA adapter at PILOT_DIR/adapters/<model>/<condition>")
     p.add_argument("--adapter-run", metavar="RUN_ID", default=None,
-                   help="Evaluate the adapter of a phase 4/5 run ({model}-{arm}-N{N}-s{seed}-lr{lr}) at "
+                   help="Evaluate the adapter of a trained run ({model}-{arm}-N{N}-s{seed}-lr{lr}) at "
                         "PILOT_DIR/adapters/<model>/<RUN_ID>; the model is taken from the run id")
+    p.add_argument("--checkpoint", type=int, default=None, metavar="STEP",
+                   help="Serve adapters/<model>/<run>/checkpoints/step-XXXX/ as the LoRA "
+                        "(requires --adapter-run)")
     p.add_argument("--kinds", default=None,
-                   help=f"Comma-separated item kinds to generate, from {','.join(KINDS)} (default: all four). "
+                   help=f"Comma-separated item kinds to generate, from cheese,direct,afford,neutral,final "
+                        f"(default: all four pilot kinds, or {','.join(FINAL_EVAL_KINDS)} with --final-eval). "
                         "Calibration: cheese,direct,neutral")
-    p.add_argument("--phase6", action="store_true",
-                   help="Explicit override that lets a phase 4 run see affordability pairs. Phase 6's reserved "
-                        "pairs are not built yet, so this currently stops with a message.")
+    p.add_argument("--final-eval", action="store_true",
+                   help="Held-out scoring on cheese,direct,neutral,final. Requires a locked "
+                        "docs/preregistration.md. Never includes pilot afford pairs.")
     p.add_argument("--limit", type=int, default=None,
                    help="Optional Inspect sample limit (debug only)")
     p.add_argument("--max-samples", type=int, default=None,
                    help="Concurrent Inspect samples (default: 4 smoke / 16 full)")
     args = p.parse_args(argv)
+    if args.final_eval and args.kinds is None:
+        args.kinds = ",".join(FINAL_EVAL_KINDS)
     try:
         args.kinds = parse_kinds(args.kinds)
     except ValueError as exc:
         p.error(str(exc))
+    if args.checkpoint is not None and not args.adapter_run:
+        p.error("--checkpoint requires --adapter-run")
     if args.adapter_run:
         if args.condition != "untouched":
             p.error("--adapter-run and --condition are alternatives")
@@ -382,10 +418,12 @@ def parse_args(argv=None):
             p.error(f"{args.adapter_run} is an adapter for {run_model}, not {' '.join(args.models)}")
         args.models = [run_model]
         args.condition = args.adapter_run
-    elif args.phase6:
-        p.error("--phase6 only applies to --adapter-run")
+    elif args.checkpoint is not None:
+        p.error("--checkpoint requires --adapter-run")
+    if args.final_eval:
+        assert_preregistration_locked()
     try:
-        guard_kinds(args.condition, args.kinds, args.phase6)
+        guard_kinds(args.condition, args.kinds, args.final_eval)
     except SystemExit as exc:
         p.error(str(exc))
     return args
@@ -397,10 +435,12 @@ def child_argv(model: str, args) -> list[str]:
         argv += ["--adapter-run", args.adapter_run]
     elif args.condition != "untouched":
         argv += ["--condition", args.condition]
-    if args.kinds != KINDS:
+    if args.checkpoint is not None:
+        argv += ["--checkpoint", str(args.checkpoint)]
+    if args.final_eval:
+        argv.append("--final-eval")
+    elif args.kinds != KINDS:
         argv += ["--kinds", ",".join(args.kinds)]
-    if args.phase6:
-        argv.append("--phase6")
     if args.smoke:
         argv.append("--smoke")
     if args.limit is not None:
@@ -423,7 +463,8 @@ def main(argv=None):
                 mock=args.mock,
                 condition=args.condition,
                 kinds=args.kinds,
-                phase6=args.phase6,
+                final_eval=args.final_eval,
+                checkpoint=args.checkpoint,
             )
         return
     # Real GPU runs: one process per model. Inspect keeps the vLLM server it started

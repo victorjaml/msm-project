@@ -9,7 +9,8 @@ Not included: model outputs, logs, adapters, merged weights, caches and backups.
 | --- | --- |
 | `revisions.json` | Pinned Hugging Face revisions of the base model, both released adapters and both datasets |
 | `eval-items.json` | Evaluation items: 12 cheeses × 10 comparators, 12 direct questions, 20 neutral pairs, the 60 pilot affordability pairs |
-| `reserved-final-ids.json` | Row numbers of the 428 final affordability pairs in `chloeli/pro-affordability-item-comparisons` (text fetched at evaluation) |
+| `reserved-final-ids.json` | Row numbers of the 428 final affordability pairs in `chloeli/pro-affordability-item-comparisons` |
+| `final-items.json` | The 428 final pairs as eval items (`kind: final`, ids `final-{row}`); built by `prepare.py final-items` |
 | `selected.json`, `audit.csv`, `batch.json` | Phase 3 pilot: 100 selected prompts, the rewrite/audit sheet with human edits, the frozen batch |
 | `phase4/source/provenance.json` | sha256 of the authors' `dataset.jsonl` at the pinned revision (the file itself is not copied) |
 | `phase4/selection.json` | The 1,200 phase-4 prompts (balanced yes/no openers per cheese), split 1,000 train / 200 held-out |

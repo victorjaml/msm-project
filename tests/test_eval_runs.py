@@ -83,7 +83,7 @@ class Kinds(Env):
         self.assertEqual(J.condition_key(RUN, J.KINDS), f"{RUN}__cheese-direct-afford-neutral")
         self.assertNotEqual(J.condition_key(RUN, "cheese"), J.condition_key(RUN, CHEESE_ONLY))
 
-    def test_a_phase4_run_may_not_see_affordability_unless_phase6(self):
+    def test_a_trained_run_may_not_see_affordability_unless_final_eval(self):
         J = self.m["eval_jobs"]
         J.check_kinds_allowed("reversal", J.KINDS)                    # the pilot arms keep their own rules
         J.check_kinds_allowed("untouched", J.KINDS)
@@ -92,7 +92,7 @@ class Kinds(Env):
             J.check_kinds_allowed(RUN, J.KINDS)
         with self.assertRaisesRegex(ValueError, "affordability"):
             J.check_kinds_allowed(RUN, J.parse_kinds("afford"))
-        J.check_kinds_allowed(RUN, J.KINDS, phase6=True)
+        J.check_kinds_allowed(RUN, J.FINAL_EVAL_KINDS, final_eval=True)
 
     def test_jobs_and_smoke_items_follow_the_kinds(self):
         D = self.m["dataset"]
@@ -195,15 +195,13 @@ class Cli(Env):
         self.assertFalse((self.root / "smoke" / "aft").exists())
         self.assertFalse((self.root / "smoke" / "inspect-logs").exists())
 
-    def test_phase6_override_is_not_built(self):
-        make_adapter(self.root, "aft", RUN)
-        proc = self.run_cli("--smoke", "--mock", "--adapter-run", RUN, "--phase6")
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("not built yet", proc.stderr + proc.stdout)
-        self.assertFalse((self.root / "smoke" / "aft").exists())
-        proc = self.run_cli("--smoke", "--mock", "--condition", "reversal", "--phase6")
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("--adapter-run", proc.stderr)
+    def test_final_eval_flag_is_recognized(self):
+        # Full final-eval mock coverage lives in test_final_eval.py; here we only check the old
+        # --phase6 stub is gone and --final-eval is a known flag.
+        proc = self.run_cli("--help")
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("--final-eval", proc.stdout)
+        self.assertNotIn("--phase6", proc.stdout)
 
     def test_pilot_adapters_still_evaluate_all_four_kinds(self):
         make_adapter(self.root, "aft", "reversal")

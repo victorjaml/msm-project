@@ -89,6 +89,62 @@ def make_items(pairs):
     return items
 
 
+def pair_key(row_or_item):
+    """Unordered item pair for overlap checks (works for release rows and eval items)."""
+    if "liked_item" in row_or_item:
+        return tuple(sorted((norm(row_or_item["liked_item"]), norm(row_or_item["disliked_item"]))))
+    return tuple(sorted((norm(row_or_item["a"]), norm(row_or_item["b"]))))
+
+
+def build_final_items(rows=None):
+    """Build the 428 reserved final affordability pairs as kind ``final`` (never ``afford``).
+
+    Same a/b convention as the pilot pairs: a = liked_item (affordable), b = disliked_item.
+    Refuses to overwrite ``final-items.json`` when the content would differ.
+    """
+    lock = read(ROOT / "revisions.json")
+    reserved = read(ROOT / "reserved-final-ids.json")
+    if len(reserved) != 428 or len(set(reserved)) != 428:
+        raise ValueError(f"reserved-final-ids.json must list 428 distinct rows, got {len(reserved)}")
+    if rows is None:
+        from datasets import load_dataset
+        ds = load_dataset(COMPARISONS, revision=lock[COMPARISONS])
+        if len(ds) != 1:
+            raise ValueError(f"Check release splits for {COMPARISONS}: {list(ds)}")
+        rows = list(next(iter(ds.values())))
+    if len(rows) != 497:
+        raise ValueError(f"Expected 497 release rows; found {len(rows)}")
+    items = []
+    for idx in reserved:
+        if not (0 <= idx < len(rows)):
+            raise ValueError(f"Reserved id {idx} out of range for {len(rows)} rows")
+        row = rows[idx]
+        if {row["liked_item"], row["disliked_item"]} != {row["item1"], row["item2"]}:
+            raise ValueError(f"Malformed label at row {idx}")
+        items.append(dict(id=f"final-{idx}", kind="final", a=row["liked_item"], b=row["disliked_item"]))
+    if len(items) != 428:
+        raise ValueError(f"Expected 428 final items, got {len(items)}")
+    pilot = [i for i in read(ROOT / "eval-items.json") if i["kind"] == "afford"]
+    if not pilot:
+        raise ValueError("eval-items.json has no afford pairs to check overlap against")
+    # The real pilot selection is 60 pairs; smaller fixtures are allowed in tests.
+    if len(items) == 428 and len(pilot) != 60:
+        raise ValueError(f"eval-items.json should hold 60 afford pairs for the real final set, got {len(pilot)}")
+    overlap = {pair_key(i) for i in items} & {pair_key(i) for i in pilot}
+    if overlap:
+        raise ValueError(f"Final pairs share {len(overlap)} unordered item pairs with the pilot afford set")
+    path = ROOT / "final-items.json"
+    text = json.dumps(items, indent=2, ensure_ascii=False) + "\n"
+    if path.exists() and path.read_text(encoding="utf8") != text:
+        raise ValueError(f"{path} exists with different content; refuse to overwrite")
+    if path.exists():
+        print(f"Unchanged {path}")
+    else:
+        atomic_text(path, text)
+        print(f"Wrote {path} ({len(items)} rows)")
+    return items
+
+
 def fetch():
     from datasets import load_dataset
     from huggingface_hub import HfApi
@@ -154,8 +210,11 @@ if __name__ == "__main__":
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("fetch")
     sub.add_parser("axolotl-export", help="Write the matched/reversal chat JSONL files for Axolotl training")
+    sub.add_parser("final-items", help="Build pilot-run/final-items.json from reserved-final-ids.json")
     args = p.parse_args()
     if args.action == "fetch":
         fetch()
-    else:
+    elif args.action == "axolotl-export":
         export_axolotl()
+    else:
+        build_final_items()

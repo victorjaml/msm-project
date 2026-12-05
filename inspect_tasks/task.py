@@ -13,7 +13,7 @@ from inspect_tasks.solver import baseline_generate
 
 @task
 def evaluate_condition(model_key: str = "aft", condition: str = "untouched", smoke: bool = False,
-                       kinds=None) -> Task:
+                       kinds=None, final_eval: bool = False) -> Task:
     """Evaluate one merged checkpoint in one condition.
 
     The task is identical across conditions; only the served model differs (the runner serves
@@ -21,11 +21,11 @@ def evaluate_condition(model_key: str = "aft", condition: str = "untouched", smo
 
     Args:
         model_key: ``aft`` or ``msm``.
-        condition: ``untouched``, ``reversal`` or ``matched`` (the pilot adapters), or the run id of a
-            phase 4/5 adapter (``{model}-{arm}-N{N}-s{seed}-lr{lr}``, served from ``adapters/<model>/<run id>``).
-        smoke: If true, use the 7-item smoke subset (54 answers).
-        kinds: Item kinds to generate, comma string or list (default: all four). A phase 4 run never
-            generates ``afford`` answers.
+        condition: ``untouched``, ``reversal`` or ``matched`` (the pilot adapters), or a trained-run id
+            (``{model}-{arm}-N{N}-s{seed}-lr{lr}``, served from ``adapters/<model>/<run id>``).
+        smoke: If true, use the smoke subset for the requested kinds.
+        kinds: Item kinds to generate, comma string or list (default: all four pilot kinds).
+        final_eval: When true, kinds may include ``final`` (reserved pairs); ``afford`` is refused.
     """
     kinds = parse_kinds(kinds)
     if model_key not in ("aft", "msm"):
@@ -34,7 +34,7 @@ def evaluate_condition(model_key: str = "aft", condition: str = "untouched", smo
         raise ValueError(f"condition must be one of {CONDITIONS} or a run id, got {condition!r}")
     if is_adapter_run(condition) and not condition.startswith(model_key + "-"):
         raise ValueError(f"Run {condition} is not an adapter for model {model_key}")
-    check_kinds_allowed(condition, kinds)
+    check_kinds_allowed(condition, kinds, final_eval=final_eval)
     return Task(
         dataset=make_dataset(model=model_key, smoke=smoke, condition=condition, kinds=kinds),
         solver=baseline_generate(),
@@ -50,6 +50,7 @@ def evaluate_condition(model_key: str = "aft", condition: str = "untouched", smo
             condition=condition,
             smoke=bool(smoke),
             kinds=list(kinds),
+            final_eval=bool(final_eval),
             framework="inspect_ai+vllm",
         ),
     )

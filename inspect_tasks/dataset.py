@@ -1,4 +1,4 @@
-"""Build Inspect samples from the frozen eval-items selection."""
+"""Build Inspect samples from the frozen eval-items selection (and final-items when requested)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -9,9 +9,22 @@ from common import EVAL_CACHE_VERSION, ROOT, digest, read
 from eval_jobs import KINDS, filter_items, jobs, parse_kinds, smoke_items
 
 
+def load_all_items() -> list[dict]:
+    """Pilot eval items plus the reserved final pairs (if built)."""
+    items = list(read(ROOT / "eval-items.json"))
+    path = ROOT / "final-items.json"
+    if path.exists():
+        items.extend(read(path))
+    return items
+
+
 def load_eval_items(smoke: bool = False, kinds=KINDS) -> list[dict]:
     kinds = parse_kinds(kinds)
-    items = read(ROOT / "eval-items.json")
+    if "final" in kinds and not (ROOT / "final-items.json").exists():
+        raise FileNotFoundError(
+            f"Missing {ROOT / 'final-items.json'}; run: python3 prepare.py final-items"
+        )
+    items = load_all_items()
     if smoke:
         items = smoke_items(items, kinds)
         smoke_dir = ROOT / "smoke"

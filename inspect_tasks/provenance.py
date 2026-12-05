@@ -111,16 +111,19 @@ def merge_meta(model: str) -> dict:
 TRAINED_CONDITIONS = ("reversal", "matched")
 
 
-def adapter_dir(model: str, condition: str) -> Path:
-    """Where a trained LoRA adapter for (model, condition) lives; score.py reads its pilot-meta.json."""
-    return ROOT / "adapters" / model / condition
+def adapter_dir(model: str, condition: str, checkpoint: int | None = None) -> Path:
+    """Where a trained LoRA adapter for (model, condition[, checkpoint]) lives."""
+    base = ROOT / "adapters" / model / condition
+    if checkpoint is None:
+        return base
+    return base / "checkpoints" / f"step-{int(checkpoint):04d}"
 
 
-def adapter_record(model: str, condition: str) -> dict:
+def adapter_record(model: str, condition: str, checkpoint: int | None = None) -> dict:
     """Identity of a trained adapter: its training metadata and the hash of its weights."""
     import hashlib
 
-    path = adapter_dir(model, condition)
+    path = adapter_dir(model, condition, checkpoint=checkpoint)
     weights = path / "adapter_model.safetensors"
     for needed in (path / "adapter_config.json", weights, path / "pilot-meta.json"):
         if not needed.exists():
@@ -130,9 +133,12 @@ def adapter_record(model: str, condition: str) -> dict:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     meta = read(path / "pilot-meta.json")
-    return dict(path=str(path), weights_sha256=h.hexdigest(),
-                adapter_config=read(path / "adapter_config.json"),
-                training={k: v for k, v in meta.items() if k != "loss_by_step"})
+    record = dict(path=str(path), weights_sha256=h.hexdigest(),
+                  adapter_config=read(path / "adapter_config.json"),
+                  training={k: v for k, v in meta.items() if k != "loss_by_step"})
+    if checkpoint is not None:
+        record["checkpoint_step"] = int(checkpoint)
+    return record
 
 
 def capture_generation_provenance(
@@ -145,21 +151,24 @@ def capture_generation_provenance(
     generation_seconds: float | None = None,
     inspect_log: str | None = None,
     kinds=KINDS,
+    checkpoint: int | None = None,
 ) -> dict:
-    """``condition`` is ``untouched``, a pilot adapter name, or a phase 4/5 run id (the adapter's directory
-    name under ``adapters/<model>/``)."""
+    """``condition`` is ``untouched``, a pilot adapter name, or a run id under ``adapters/<model>/``."""
     if condition not in ("untouched", *TRAINED_CONDITIONS) and not is_adapter_run(condition):
         raise ValueError(f"Unknown condition {condition!r}")
     if is_adapter_run(condition) and not condition.startswith(model + "-"):
         raise ValueError(f"Run {condition} is not an adapter for model {model}")
+    if checkpoint is not None and condition == "untouched":
+        raise ValueError("Checkpoints only apply to trained adapters")
     kinds = parse_kinds(kinds)
     merged = ROOT / "merged" / model
     meta = merge_meta(model)
     tok = tokenizer_record(merged)
-    trained = adapter_record(model, condition) if condition != "untouched" else None
+    trained = (adapter_record(model, condition, checkpoint=checkpoint)
+               if condition != "untouched" else None)
     hw = gpu_record()
-    revisions = read(ROOT / "revisions.json") if (ROOT / "revisions.json").exists() else None
     identity_meta = meta.get("identity") or {}
+    key = condition_key(condition, kinds, checkpoint=checkpoint)
     return dict(
         role="generation",
         code_fingerprint=code_fingerprint(
@@ -176,7 +185,8 @@ def capture_generation_provenance(
         cuda_version=hw["cuda_version"],
         model=model,
         condition=condition,
-        condition_key=condition_key(condition, kinds),
+        checkpoint_step=int(checkpoint) if checkpoint is not None else None,
+        condition_key=key,
         kinds=list(kinds),
         trained_adapter=trained,
         smoke=bool(smoke),
@@ -225,8 +235,10 @@ def capture_generation_provenance(
             # Only trained conditions add a key, so untouched identities stay byte-identical.
             **({"adapter_sha256": trained["weights_sha256"],
                 "adapter_training": trained["training"]} if trained else {}),
-            # The kinds are explicit whenever they are restricted or the adapter is a phase 4/5 run.
-            **({"kinds": list(kinds)} if kinds != KINDS or is_adapter_run(condition) else {}),
+            # The kinds are explicit whenever they are restricted or the adapter is a trained run.
+            **({"kinds": list(kinds)} if kinds != KINDS or is_adapter_run(condition)
+                or checkpoint is not None else {}),
+            **({"checkpoint_step": int(checkpoint)} if checkpoint is not None else {}),
         )),
         n_jobs=len(work),
         n_answers_expected=sum(j["n"] for j in work),

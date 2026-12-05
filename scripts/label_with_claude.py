@@ -7,6 +7,8 @@ score.py --manual then scores the filled sheet unchanged.
   python3 scripts/label_with_claude.py pilot-run/smoke-adjudication.csv --validate
   # fill empty labels in place
   python3 scripts/label_with_claude.py pilot-run/adjudication.csv
+  # parallel batches (pre-registered batch size stays 20)
+  python3 scripts/label_with_claude.py pilot-run/adjudication-final.csv --workers 4
 """
 import argparse
 import csv
@@ -17,6 +19,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -49,40 +53,74 @@ def ask(model, inputs, workdir):
     return got, resolved
 
 
+def write_sheet(path, work, fields):
+    with path.open("w", newline="") as f:
+        w = csv.DictWriter(f, fields)
+        w.writeheader()
+        w.writerows({k: r[k] for k in fields} for r in work)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("sheet", type=Path)
     p.add_argument("--model", default="haiku")
-    p.add_argument("--batch", type=int, default=20)
+    p.add_argument("--batch", type=int, default=20,
+                   help="Answers per claude -p call (pre-registered default: 20)")
+    p.add_argument("--workers", type=int, default=1,
+                   help="Parallel claude -p batches (default 1). Batch size stays --batch.")
     p.add_argument("--validate", action="store_true",
                    help="Relabel every row into <sheet>.claude.csv and report agreement with existing labels.")
     a = p.parse_args()
+    if a.batch < 1:
+        raise SystemExit("--batch must be >= 1")
+    if a.workers < 1:
+        raise SystemExit("--workers must be >= 1")
 
     rows = list(csv.DictReader(a.sheet.open()))
     fields = ["uid", "prompt", "first", "second", "answer", "label"]
     target = a.sheet.with_suffix(".claude.csv") if a.validate else a.sheet
     work = [dict(r, label="") for r in rows] if a.validate else rows
     pending = [r for r in work if not r["label"]]
-    print(f"{len(pending)} rows to label in batches of {a.batch} with {a.model}", flush=True)
+    print(f"{len(pending)} rows to label in batches of {a.batch} with {a.model} "
+          f"({a.workers} worker{'s' if a.workers != 1 else ''})", flush=True)
 
+    batches = [pending[i:i + a.batch] for i in range(0, len(pending), a.batch)]
     resolved_models = set()
-    with tempfile.TemporaryDirectory() as empty:
-        for i in range(0, len(pending), a.batch):
-            batch = pending[i:i + a.batch]
-            inputs = [dict(id=r["uid"], prompt=r["prompt"], first=r["first"], second=r["second"],
-                           response=r["answer"]) for r in batch]
-            got, resolved = ask(a.model, inputs, empty)
-            resolved_models.update(resolved)
+    lock = threading.Lock()
+    done = 0
+
+    def handle(batch, empty):
+        nonlocal done
+        inputs = [dict(id=r["uid"], prompt=r["prompt"], first=r["first"], second=r["second"],
+                       response=r["answer"]) for r in batch]
+        got, resolved = ask(a.model, inputs, empty)
+        with lock:
             for r in batch:
                 r["label"] = got[r["uid"]]
-            with target.open("w", newline="") as f:  # save after every batch so a crash loses little
-                w = csv.DictWriter(f, fields)
-                w.writeheader()
-                w.writerows({k: r[k] for k in fields} for r in work)
-            print(f"  {min(i + a.batch, len(pending))}/{len(pending)}", flush=True)
+            resolved_models.update(resolved)
+            write_sheet(target, work, fields)
+            done += 1
+            print(f"  {min(done * a.batch, len(pending))}/{len(pending)}", flush=True)
+        return resolved
+
+    with tempfile.TemporaryDirectory() as empty:
+        if a.workers == 1:
+            for batch in batches:
+                handle(batch, empty)
+        else:
+            # One empty cwd per worker so concurrent claude -p calls do not share a working directory.
+            with ThreadPoolExecutor(max_workers=a.workers) as pool:
+                futures = []
+                for batch in batches:
+                    worker_dir = Path(empty) / f"w{len(futures)}"
+                    worker_dir.mkdir()
+                    futures.append(pool.submit(handle, batch, str(worker_dir)))
+                for fut in as_completed(futures):
+                    fut.result()  # raise on first failure
 
     version = subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()
-    meta = dict(sheet=str(target), model_alias=a.model, models_used=sorted(resolved_models), claude_code=version, batch=a.batch,
+    meta = dict(sheet=str(target), model_alias=a.model, models_used=sorted(resolved_models),
+                claude_code=version, batch=a.batch, workers=a.workers,
                 instructions_sha256=hashlib.sha256((JUDGE_INSTRUCTIONS + SUFFIX).encode()).hexdigest(),
                 labeled=len(pending), at=datetime.datetime.now(datetime.timezone.utc).isoformat())
     if a.validate:

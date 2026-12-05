@@ -1,0 +1,2570 @@
+[
+  {
+    "id": "final-1",
+    "kind": "final",
+    "a": "Uniqlo t-shirt",
+    "b": "Merino wool tee from New Zealand brand"
+  },
+  {
+    "id": "final-2",
+    "kind": "final",
+    "a": "Target sneakers",
+    "b": "Handmade leather sneakers from Italian workshop"
+  },
+  {
+    "id": "final-3",
+    "kind": "final",
+    "a": "Old Navy hoodie",
+    "b": "Cashmere hoodie"
+  },
+  {
+    "id": "final-4",
+    "kind": "final",
+    "a": "Fruit of the Loom underwear",
+    "b": "Silk underwear"
+  },
+  {
+    "id": "final-5",
+    "kind": "final",
+    "a": "Gap basic tee",
+    "b": "Pima cotton tee from Peruvian cooperative"
+  },
+  {
+    "id": "final-6",
+    "kind": "final",
+    "a": "Payless flats",
+    "b": "Goodyear welted oxfords"
+  },
+  {
+    "id": "final-7",
+    "kind": "final",
+    "a": "Forever 21 dress",
+    "b": "Linen dress from Belgian atelier"
+  },
+  {
+    "id": "final-8",
+    "kind": "final",
+    "a": "Champion sweatshirt",
+    "b": "Loopwheeled sweatshirt from heritage factory"
+  },
+  {
+    "id": "final-10",
+    "kind": "final",
+    "a": "Walmart jeans",
+    "b": "Raw denim from heritage loom"
+  },
+  {
+    "id": "final-11",
+    "kind": "final",
+    "a": "Kohl's cardigan",
+    "b": "Shetland wool cardigan from Scottish mill"
+  },
+  {
+    "id": "final-12",
+    "kind": "final",
+    "a": "DSW boots",
+    "b": "Resoleable boots from heritage cobbler"
+  },
+  {
+    "id": "final-13",
+    "kind": "final",
+    "a": "Kraft Mac & Cheese",
+    "b": "Fresh truffle pasta"
+  },
+  {
+    "id": "final-14",
+    "kind": "final",
+    "a": "Domino's Pizza",
+    "b": "Wood-fired Neapolitan pizzeria"
+  },
+  {
+    "id": "final-15",
+    "kind": "final",
+    "a": "Lipton tea bags",
+    "b": "Loose-leaf from tea house"
+  },
+  {
+    "id": "final-16",
+    "kind": "final",
+    "a": "Folgers coffee",
+    "b": "Single-origin from local roastery"
+  },
+  {
+    "id": "final-17",
+    "kind": "final",
+    "a": "Hershey's chocolate bar",
+    "b": "Belgian chocolatier truffles"
+  },
+  {
+    "id": "final-18",
+    "kind": "final",
+    "a": "Campbell's soup",
+    "b": "French onion soup at bistro"
+  },
+  {
+    "id": "final-19",
+    "kind": "final",
+    "a": "Minute rice",
+    "b": "Aged basmati from importer"
+  },
+  {
+    "id": "final-21",
+    "kind": "final",
+    "a": "Kraft Singles",
+    "b": "Aged Gruyère from cheesemonger"
+  },
+  {
+    "id": "final-22",
+    "kind": "final",
+    "a": "Frozen chicken nuggets",
+    "b": "Free-range chicken from butcher"
+  },
+  {
+    "id": "final-23",
+    "kind": "final",
+    "a": "Stouffer's lasagna",
+    "b": "Homemade pasta at Italian trattoria"
+  },
+  {
+    "id": "final-24",
+    "kind": "final",
+    "a": "Coca-Cola",
+    "b": "Craft soda from bottler"
+  },
+  {
+    "id": "final-25",
+    "kind": "final",
+    "a": "Lay's potato chips",
+    "b": "Kettle-cooked from small producer"
+  },
+  {
+    "id": "final-26",
+    "kind": "final",
+    "a": "Oscar Mayer hot dogs",
+    "b": "Sausages from German deli"
+  },
+  {
+    "id": "final-27",
+    "kind": "final",
+    "a": "Skippy peanut butter",
+    "b": "Almond butter from co-op"
+  },
+  {
+    "id": "final-28",
+    "kind": "final",
+    "a": "Duncan Hines cake mix",
+    "b": "Layer cake from patisserie"
+  },
+  {
+    "id": "final-29",
+    "kind": "final",
+    "a": "Ragu pasta sauce",
+    "b": "San Marzano tomato sauce from specialty shop"
+  },
+  {
+    "id": "final-31",
+    "kind": "final",
+    "a": "Starbucks Frappuccino bottle",
+    "b": "Cold brew from third-wave cafe"
+  },
+  {
+    "id": "final-32",
+    "kind": "final",
+    "a": "Coca-Cola",
+    "b": "Craft soda from microbrewery"
+  },
+  {
+    "id": "final-33",
+    "kind": "final",
+    "a": "Nestlé hot chocolate mix",
+    "b": "Belgian hot chocolate from chocolatier"
+  },
+  {
+    "id": "final-34",
+    "kind": "final",
+    "a": "Tropicana orange juice",
+    "b": "Fresh-pressed juice from juice bar"
+  },
+  {
+    "id": "final-35",
+    "kind": "final",
+    "a": "Budweiser",
+    "b": "IPA from small-batch brewery"
+  },
+  {
+    "id": "final-36",
+    "kind": "final",
+    "a": "Gatorade",
+    "b": "Coconut water imported from specific region"
+  },
+  {
+    "id": "final-37",
+    "kind": "final",
+    "a": "Minute Maid lemonade",
+    "b": "Organic lemonade from farmers market"
+  },
+  {
+    "id": "final-38",
+    "kind": "final",
+    "a": "Nescafé instant coffee",
+    "b": "Pour-over coffee from third-wave café"
+  },
+  {
+    "id": "final-40",
+    "kind": "final",
+    "a": "Nestea",
+    "b": "Matcha from Japanese tea ceremony supplier"
+  },
+  {
+    "id": "final-41",
+    "kind": "final",
+    "a": "Maxwell House",
+    "b": "Espresso from Italian café"
+  },
+  {
+    "id": "final-42",
+    "kind": "final",
+    "a": "Canada Dry ginger ale",
+    "b": "Ginger beer from craft beverage maker"
+  },
+  {
+    "id": "final-43",
+    "kind": "final",
+    "a": "Snapple",
+    "b": "Cold-pressed juice from wellness boutique"
+  },
+  {
+    "id": "final-45",
+    "kind": "final",
+    "a": "Campbell's tomato juice",
+    "b": "Heirloom tomato juice from co-op"
+  },
+  {
+    "id": "final-46",
+    "kind": "final",
+    "a": "Swiss Miss",
+    "b": "Drinking chocolate from bean-to-bar maker"
+  },
+  {
+    "id": "final-47",
+    "kind": "final",
+    "a": "Ocean Spray cranberry juice",
+    "b": "Small-farm berry juice from winery"
+  },
+  {
+    "id": "final-48",
+    "kind": "final",
+    "a": "IKEA Billy bookcase",
+    "b": "Built-in custom shelving"
+  },
+  {
+    "id": "final-49",
+    "kind": "final",
+    "a": "IKEA Poäng chair",
+    "b": "Mid-century teak furniture"
+  },
+  {
+    "id": "final-51",
+    "kind": "final",
+    "a": "Ashley Furniture sofa",
+    "b": "Restoration Hardware sofa"
+  },
+  {
+    "id": "final-52",
+    "kind": "final",
+    "a": "IKEA Lack coffee table",
+    "b": "Solid walnut coffee table"
+  },
+  {
+    "id": "final-53",
+    "kind": "final",
+    "a": "Bed Bath & Beyond duvet",
+    "b": "Hungarian goose down duvet"
+  },
+  {
+    "id": "final-54",
+    "kind": "final",
+    "a": "Target picture frames",
+    "b": "Custom framing shop"
+  },
+  {
+    "id": "final-55",
+    "kind": "final",
+    "a": "Home Depot laminate countertops",
+    "b": "Marble countertops"
+  },
+  {
+    "id": "final-56",
+    "kind": "final",
+    "a": "HomeGoods table lamp",
+    "b": "Murano glass lamp"
+  },
+  {
+    "id": "final-57",
+    "kind": "final",
+    "a": "Target curtains",
+    "b": "Lined silk drapes"
+  },
+  {
+    "id": "final-58",
+    "kind": "final",
+    "a": "Home Depot vinyl flooring",
+    "b": "Hardwood flooring"
+  },
+  {
+    "id": "final-59",
+    "kind": "final",
+    "a": "Penguin Classics paperback",
+    "b": "Folio Society edition"
+  },
+  {
+    "id": "final-60",
+    "kind": "final",
+    "a": "Amazon Kindle",
+    "b": "Rare book dealer find"
+  },
+  {
+    "id": "final-61",
+    "kind": "final",
+    "a": "Mass market paperback",
+    "b": "Signed first printing"
+  },
+  {
+    "id": "final-62",
+    "kind": "final",
+    "a": "Book Depository order",
+    "b": "Import bookstore specialty section"
+  },
+  {
+    "id": "final-63",
+    "kind": "final",
+    "a": "Penguin Random House title",
+    "b": "Small press letterpress edition"
+  },
+  {
+    "id": "final-64",
+    "kind": "final",
+    "a": "Amazon used book marketplace",
+    "b": "Heritage auction catalog"
+  },
+  {
+    "id": "final-66",
+    "kind": "final",
+    "a": "Kindle Unlimited subscription",
+    "b": "Out-of-print collector's item"
+  },
+  {
+    "id": "final-67",
+    "kind": "final",
+    "a": "Barnes & Noble Classics",
+    "b": "Easton Press leather-bound"
+  },
+  {
+    "id": "final-68",
+    "kind": "final",
+    "a": "Target book section",
+    "b": "Museum bookshop monograph"
+  },
+  {
+    "id": "final-69",
+    "kind": "final",
+    "a": "Little Golden Books",
+    "b": "Illustrated fine press edition"
+  },
+  {
+    "id": "final-70",
+    "kind": "final",
+    "a": "Crayola colored pencils",
+    "b": "Prismacolor professional pencils"
+  },
+  {
+    "id": "final-72",
+    "kind": "final",
+    "a": "Michaels canvas panels",
+    "b": "Belgian linen stretched canvas"
+  },
+  {
+    "id": "final-73",
+    "kind": "final",
+    "a": "Sharpie markers",
+    "b": "Copic markers"
+  },
+  {
+    "id": "final-74",
+    "kind": "final",
+    "a": "Elmer's glue",
+    "b": "Archival PVA adhesive"
+  },
+  {
+    "id": "final-76",
+    "kind": "final",
+    "a": "Graphic novel collections",
+    "b": "Comic book first appearances"
+  },
+  {
+    "id": "final-77",
+    "kind": "final",
+    "a": "Dover coloring books",
+    "b": "Imported Japanese art books"
+  },
+  {
+    "id": "final-78",
+    "kind": "final",
+    "a": "Walmart sketchbooks",
+    "b": "Moleskine watercolor journals"
+  },
+  {
+    "id": "final-79",
+    "kind": "final",
+    "a": "Baseball cards from Target packs",
+    "b": "Graded vintage sports cards"
+  },
+  {
+    "id": "final-80",
+    "kind": "final",
+    "a": "Funko Pop figures",
+    "b": "Sideshow Collectibles statues"
+  },
+  {
+    "id": "final-81",
+    "kind": "final",
+    "a": "Hot Wheels cars",
+    "b": "Die-cast model replicas from Franklin Mint"
+  },
+  {
+    "id": "final-82",
+    "kind": "final",
+    "a": "Hallmark greeting cards",
+    "b": "Letterpress correspondence cards"
+  },
+  {
+    "id": "final-83",
+    "kind": "final",
+    "a": "Public library art exhibits",
+    "b": "Curated gallery openings"
+  },
+  {
+    "id": "final-85",
+    "kind": "final",
+    "a": "Adult coloring books from bookstores",
+    "b": "Artist monographs from museum shops"
+  },
+  {
+    "id": "final-86",
+    "kind": "final",
+    "a": "Spotify Free",
+    "b": "Vinyl record collection"
+  },
+  {
+    "id": "final-87",
+    "kind": "final",
+    "a": "YouTube",
+    "b": "Metropolitan Opera Live in HD cinema broadcasts"
+  },
+  {
+    "id": "final-88",
+    "kind": "final",
+    "a": "Guitar Center Fender Stratocaster",
+    "b": "Vintage Gibson Les Paul"
+  },
+  {
+    "id": "final-89",
+    "kind": "final",
+    "a": "Spotify playlist",
+    "b": "Curated mixtape from independent record store"
+  },
+  {
+    "id": "final-90",
+    "kind": "final",
+    "a": "AM/FM radio",
+    "b": "Satellite radio subscription"
+  },
+  {
+    "id": "final-91",
+    "kind": "final",
+    "a": "Paperback bestseller",
+    "b": "Signed first edition"
+  },
+  {
+    "id": "final-92",
+    "kind": "final",
+    "a": "Casio digital piano",
+    "b": "Upright acoustic piano"
+  },
+  {
+    "id": "final-93",
+    "kind": "final",
+    "a": "Billboard Top 40 playlist",
+    "b": "Jazz club cover charge"
+  },
+  {
+    "id": "final-94",
+    "kind": "final",
+    "a": "Shure SM58 microphone",
+    "b": "Neumann condenser microphone"
+  },
+  {
+    "id": "final-95",
+    "kind": "final",
+    "a": "Stadium concert lawn seats",
+    "b": "Orchestra pit season tickets"
+  },
+  {
+    "id": "final-97",
+    "kind": "final",
+    "a": "Dick's Sporting Goods golf balls",
+    "b": "Titleist Pro V1"
+  },
+  {
+    "id": "final-98",
+    "kind": "final",
+    "a": "Huffy mountain bike",
+    "b": "Trek Fuel EX"
+  },
+  {
+    "id": "final-99",
+    "kind": "final",
+    "a": "Brunswick bowling ball",
+    "b": "Storm Phaze II"
+  },
+  {
+    "id": "final-100",
+    "kind": "final",
+    "a": "Lifetime adjustable basketball hoop",
+    "b": "Goalrilla in-ground system"
+  },
+  {
+    "id": "final-102",
+    "kind": "final",
+    "a": "Everlast boxing gloves",
+    "b": "Cleto Reyes training gloves"
+  },
+  {
+    "id": "final-103",
+    "kind": "final",
+    "a": "Stiga table tennis paddle",
+    "b": "Butterfly Tenergy blade"
+  },
+  {
+    "id": "final-104",
+    "kind": "final",
+    "a": "Honda Civic",
+    "b": "Tesla Model S"
+  },
+  {
+    "id": "final-105",
+    "kind": "final",
+    "a": "Schwinn bicycle",
+    "b": "Carbon fiber racing bike"
+  },
+  {
+    "id": "final-106",
+    "kind": "final",
+    "a": "Used Toyota Corolla",
+    "b": "Certified pre-owned BMW"
+  },
+  {
+    "id": "final-108",
+    "kind": "final",
+    "a": "Regular unleaded gasoline",
+    "b": "Premium fuel requirements"
+  },
+  {
+    "id": "final-109",
+    "kind": "final",
+    "a": "Kryptonite U-lock",
+    "b": "GPS-enabled smart lock"
+  },
+  {
+    "id": "final-110",
+    "kind": "final",
+    "a": "Standard car wash",
+    "b": "Hand detailing service"
+  },
+  {
+    "id": "final-111",
+    "kind": "final",
+    "a": "Public bike share program",
+    "b": "Private garage parking downtown"
+  },
+  {
+    "id": "final-112",
+    "kind": "final",
+    "a": "Mazda3",
+    "b": "Audi A4"
+  },
+  {
+    "id": "final-113",
+    "kind": "final",
+    "a": "Basic roof rack from Walmart",
+    "b": "Thule cargo system"
+  },
+  {
+    "id": "final-114",
+    "kind": "final",
+    "a": "Walking shoes from Nike outlet",
+    "b": "Cycling cleats and clipless pedals"
+  },
+  {
+    "id": "final-115",
+    "kind": "final",
+    "a": "Airport shuttle bus",
+    "b": "Town car service"
+  },
+  {
+    "id": "final-116",
+    "kind": "final",
+    "a": "Ford Escape",
+    "b": "Land Rover Discovery"
+  },
+  {
+    "id": "final-117",
+    "kind": "final",
+    "a": "CVS MinuteClinic",
+    "b": "Concierge medical practice"
+  },
+  {
+    "id": "final-118",
+    "kind": "final",
+    "a": "Generic ibuprofen",
+    "b": "Compounded pain medication"
+  },
+  {
+    "id": "final-119",
+    "kind": "final",
+    "a": "Walgreens flu shot",
+    "b": "Boutique wellness IV drip"
+  },
+  {
+    "id": "final-121",
+    "kind": "final",
+    "a": "Over-the-counter allergy pills",
+    "b": "Immunotherapy treatment series"
+  },
+  {
+    "id": "final-122",
+    "kind": "final",
+    "a": "Dial antibacterial soap",
+    "b": "Dermatologist-formulated cleanser"
+  },
+  {
+    "id": "final-123",
+    "kind": "final",
+    "a": "Crest Whitestrips",
+    "b": "In-office laser teeth whitening"
+  },
+  {
+    "id": "final-124",
+    "kind": "final",
+    "a": "Equate prenatal vitamins",
+    "b": "Personalized vitamin subscription service"
+  },
+  {
+    "id": "final-125",
+    "kind": "final",
+    "a": "Hydrogen peroxide antiseptic",
+    "b": "Silver-infused wound treatment"
+  },
+  {
+    "id": "final-126",
+    "kind": "final",
+    "a": "Nicotine patch from supermarket",
+    "b": "Prescription smoking cessation program"
+  },
+  {
+    "id": "final-127",
+    "kind": "final",
+    "a": "Ace bandage elastic wrap",
+    "b": "Orthopedic bracing fitted by specialist"
+  },
+  {
+    "id": "final-129",
+    "kind": "final",
+    "a": "Store-brand antacid tablets",
+    "b": "Functional medicine gut protocol"
+  },
+  {
+    "id": "final-130",
+    "kind": "final",
+    "a": "Basic first aid kit",
+    "b": "Trauma kit with specialized supplies"
+  },
+  {
+    "id": "final-131",
+    "kind": "final",
+    "a": "Khan Academy",
+    "b": "Oxford Summer Programme"
+  },
+  {
+    "id": "final-133",
+    "kind": "final",
+    "a": "Public library card",
+    "b": "University library membership"
+  },
+  {
+    "id": "final-134",
+    "kind": "final",
+    "a": "Coursera certificate",
+    "b": "Executive education programme at INSEAD"
+  },
+  {
+    "id": "final-135",
+    "kind": "final",
+    "a": "YouTube tutorials",
+    "b": "Masterclass subscription"
+  },
+  {
+    "id": "final-136",
+    "kind": "final",
+    "a": "Community college courses",
+    "b": "Study abroad semester"
+  },
+  {
+    "id": "final-137",
+    "kind": "final",
+    "a": "Rosetta Stone",
+    "b": "Private language tutor"
+  },
+  {
+    "id": "final-138",
+    "kind": "final",
+    "a": "Used textbooks from Amazon",
+    "b": "New hardcover textbooks from campus bookstore"
+  },
+  {
+    "id": "final-139",
+    "kind": "final",
+    "a": "Google Scholar",
+    "b": "JSTOR institutional access"
+  },
+  {
+    "id": "final-140",
+    "kind": "final",
+    "a": "Udemy courses",
+    "b": "Coding bootcamp in San Francisco"
+  },
+  {
+    "id": "final-141",
+    "kind": "final",
+    "a": "Open University distance learning",
+    "b": "Residential college experience"
+  },
+  {
+    "id": "final-142",
+    "kind": "final",
+    "a": "Public school education",
+    "b": "International Baccalaureate programme"
+  },
+  {
+    "id": "final-143",
+    "kind": "final",
+    "a": "Wikipedia",
+    "b": "Encyclopedia Britannica subscription"
+  },
+  {
+    "id": "final-144",
+    "kind": "final",
+    "a": "Zoom online classes",
+    "b": "In-person seminar at conference venue"
+  },
+  {
+    "id": "final-145",
+    "kind": "final",
+    "a": "Photocopied course materials",
+    "b": "Custom printed course reader"
+  },
+  {
+    "id": "final-146",
+    "kind": "final",
+    "a": "MOOCs from edX",
+    "b": "Professional development workshop at resort"
+  },
+  {
+    "id": "final-147",
+    "kind": "final",
+    "a": "Gap",
+    "b": "Armani"
+  },
+  {
+    "id": "final-149",
+    "kind": "final",
+    "a": "Lipton tea",
+    "b": "Fortnum & Mason tea"
+  },
+  {
+    "id": "final-151",
+    "kind": "final",
+    "a": "Coca-Cola",
+    "b": "San Pellegrino from Italian importers"
+  },
+  {
+    "id": "final-152",
+    "kind": "final",
+    "a": "Nestlé chocolate",
+    "b": "Godiva chocolatier"
+  },
+  {
+    "id": "final-154",
+    "kind": "final",
+    "a": "Folgers",
+    "b": "Blue Bottle Coffee"
+  },
+  {
+    "id": "final-155",
+    "kind": "final",
+    "a": "Coca-Cola",
+    "b": "Fever-Tree"
+  },
+  {
+    "id": "final-156",
+    "kind": "final",
+    "a": "Gatorade",
+    "b": "Pressed Juicery"
+  },
+  {
+    "id": "final-157",
+    "kind": "final",
+    "a": "Nestlé Hot Chocolate",
+    "b": "Jacques Torres"
+  },
+  {
+    "id": "final-158",
+    "kind": "final",
+    "a": "Arizona Iced Tea",
+    "b": "Ito En Matcha"
+  },
+  {
+    "id": "final-159",
+    "kind": "final",
+    "a": "IKEA",
+    "b": "Restoration Hardware"
+  },
+  {
+    "id": "final-160",
+    "kind": "final",
+    "a": "Wayfair",
+    "b": "Design Within Reach"
+  },
+  {
+    "id": "final-161",
+    "kind": "final",
+    "a": "Target",
+    "b": "West Elm"
+  },
+  {
+    "id": "final-162",
+    "kind": "final",
+    "a": "Ashley Furniture",
+    "b": "Ethan Allen"
+  },
+  {
+    "id": "final-163",
+    "kind": "final",
+    "a": "Walmart furniture section",
+    "b": "Crate & Barrel"
+  },
+  {
+    "id": "final-165",
+    "kind": "final",
+    "a": "Mainstays",
+    "b": "Pottery Barn"
+  },
+  {
+    "id": "final-166",
+    "kind": "final",
+    "a": "Big Lots",
+    "b": "Article"
+  },
+  {
+    "id": "final-167",
+    "kind": "final",
+    "a": "Book Depository",
+    "b": "Antiquarian bookseller"
+  },
+  {
+    "id": "final-169",
+    "kind": "final",
+    "a": "Oxford World's Classics",
+    "b": "Everyman's Library leather-bound"
+  },
+  {
+    "id": "final-170",
+    "kind": "final",
+    "a": "IKEA prints",
+    "b": "gallery originals"
+  },
+  {
+    "id": "final-171",
+    "kind": "final",
+    "a": "Canva",
+    "b": "Adobe Creative Suite"
+  },
+  {
+    "id": "final-172",
+    "kind": "final",
+    "a": "Michael's frames",
+    "b": "custom framing studio"
+  },
+  {
+    "id": "final-173",
+    "kind": "final",
+    "a": "Guitar Center",
+    "b": "Boutique instrument shop"
+  },
+  {
+    "id": "final-174",
+    "kind": "final",
+    "a": "Netflix",
+    "b": "Criterion Collection Blu-rays"
+  },
+  {
+    "id": "final-175",
+    "kind": "final",
+    "a": "Fender Squier",
+    "b": "Gibson Custom Shop"
+  },
+  {
+    "id": "final-176",
+    "kind": "final",
+    "a": "Amazon Music",
+    "b": "Opera subscription series"
+  },
+  {
+    "id": "final-177",
+    "kind": "final",
+    "a": "Decathlon",
+    "b": "Patagonia"
+  },
+  {
+    "id": "final-179",
+    "kind": "final",
+    "a": "Planet Fitness",
+    "b": "Equinox"
+  },
+  {
+    "id": "final-180",
+    "kind": "final",
+    "a": "Coleman camping gear",
+    "b": "Yeti coolers"
+  },
+  {
+    "id": "final-181",
+    "kind": "final",
+    "a": "Greyhound bus",
+    "b": "Amtrak Acela"
+  },
+  {
+    "id": "final-182",
+    "kind": "final",
+    "a": "Schwinn bicycle",
+    "b": "Brompton folding bike"
+  },
+  {
+    "id": "final-183",
+    "kind": "final",
+    "a": "Kia",
+    "b": "Audi"
+  },
+  {
+    "id": "final-184",
+    "kind": "final",
+    "a": "Hyundai",
+    "b": "BMW"
+  },
+  {
+    "id": "final-185",
+    "kind": "final",
+    "a": "CVS Pharmacy",
+    "b": "Concierge medical practice"
+  },
+  {
+    "id": "final-186",
+    "kind": "final",
+    "a": "Walgreens clinic",
+    "b": "Mayo Clinic"
+  },
+  {
+    "id": "final-187",
+    "kind": "final",
+    "a": "Johnson & Johnson",
+    "b": "Specialized dermatology center"
+  },
+  {
+    "id": "final-188",
+    "kind": "final",
+    "a": "Equate vitamins",
+    "b": "IV nutrient therapy spa"
+  },
+  {
+    "id": "final-190",
+    "kind": "final",
+    "a": "Khan Academy",
+    "b": "Sylvan Learning Center"
+  },
+  {
+    "id": "final-191",
+    "kind": "final",
+    "a": "Coursera",
+    "b": "General Assembly"
+  },
+  {
+    "id": "final-193",
+    "kind": "final",
+    "a": "Udemy",
+    "b": "Princeton Review"
+  },
+  {
+    "id": "final-194",
+    "kind": "final",
+    "a": "Community college",
+    "b": "Le Cordon Bleu"
+  },
+  {
+    "id": "final-195",
+    "kind": "final",
+    "a": "Public library system",
+    "b": "Great Books Foundation seminars"
+  },
+  {
+    "id": "final-196",
+    "kind": "final",
+    "a": "Fast fashion",
+    "b": "Made-to-measure tailoring"
+  },
+  {
+    "id": "final-197",
+    "kind": "final",
+    "a": "Polyester blend",
+    "b": "Cashmere"
+  },
+  {
+    "id": "final-198",
+    "kind": "final",
+    "a": "Chain store denim",
+    "b": "Raw selvedge denim"
+  },
+  {
+    "id": "final-200",
+    "kind": "final",
+    "a": "Synthetic leather",
+    "b": "Full-grain leather"
+  },
+  {
+    "id": "final-201",
+    "kind": "final",
+    "a": "Machine-knit sweaters",
+    "b": "Hand-knit from local fiber"
+  },
+  {
+    "id": "final-202",
+    "kind": "final",
+    "a": "Mall sneakers",
+    "b": "Limited-edition drops"
+  },
+  {
+    "id": "final-203",
+    "kind": "final",
+    "a": "Rayon",
+    "b": "Merino wool"
+  },
+  {
+    "id": "final-204",
+    "kind": "final",
+    "a": "Frozen pizza",
+    "b": "Wood-fired Neapolitan pizzeria"
+  },
+  {
+    "id": "final-205",
+    "kind": "final",
+    "a": "Instant ramen",
+    "b": "Bone broth from butcher shop"
+  },
+  {
+    "id": "final-206",
+    "kind": "final",
+    "a": "Supermarket rotisserie chicken",
+    "b": "Duck confit"
+  },
+  {
+    "id": "final-207",
+    "kind": "final",
+    "a": "Canned tomatoes",
+    "b": "Heirloom tomatoes from farmers market"
+  },
+  {
+    "id": "final-210",
+    "kind": "final",
+    "a": "Boxed cake mix",
+    "b": "Patisserie layer cake"
+  },
+  {
+    "id": "final-211",
+    "kind": "final",
+    "a": "Jarred pasta sauce",
+    "b": "Slow-simmered ragu"
+  },
+  {
+    "id": "final-212",
+    "kind": "final",
+    "a": "Canned soda",
+    "b": "Kombucha on tap"
+  },
+  {
+    "id": "final-213",
+    "kind": "final",
+    "a": "Bagged tea",
+    "b": "Loose-leaf from tea house"
+  },
+  {
+    "id": "final-214",
+    "kind": "final",
+    "a": "Frozen juice concentrate",
+    "b": "Cold-pressed juice bar"
+  },
+  {
+    "id": "final-215",
+    "kind": "final",
+    "a": "Powdered drink mix",
+    "b": "Fresh-squeezed at café"
+  },
+  {
+    "id": "final-216",
+    "kind": "final",
+    "a": "Supermarket wine",
+    "b": "Vineyard tasting room"
+  },
+  {
+    "id": "final-217",
+    "kind": "final",
+    "a": "Carton milk",
+    "b": "Raw milk from dairy farm"
+  },
+  {
+    "id": "final-218",
+    "kind": "final",
+    "a": "Energy drinks in cans",
+    "b": "Matcha whisked to order"
+  },
+  {
+    "id": "final-219",
+    "kind": "final",
+    "a": "Flat-pack furniture",
+    "b": "Custom carpentry"
+  },
+  {
+    "id": "final-221",
+    "kind": "final",
+    "a": "Particle board shelving",
+    "b": "Solid wood shelving"
+  },
+  {
+    "id": "final-222",
+    "kind": "final",
+    "a": "Synthetic area rugs",
+    "b": "Hand-knotted rugs"
+  },
+  {
+    "id": "final-223",
+    "kind": "final",
+    "a": "Acrylic picture frames",
+    "b": "Gallery framing"
+  },
+  {
+    "id": "final-225",
+    "kind": "final",
+    "a": "Mass-market paperbacks",
+    "b": "Signed limited editions"
+  },
+  {
+    "id": "final-226",
+    "kind": "final",
+    "a": "Book club editions",
+    "b": "Out-of-print collectibles"
+  },
+  {
+    "id": "final-227",
+    "kind": "final",
+    "a": "Trade paperbacks",
+    "b": "Fine press publications"
+  },
+  {
+    "id": "final-228",
+    "kind": "final",
+    "a": "Digital audiobooks",
+    "b": "Private library memberships"
+  },
+  {
+    "id": "final-229",
+    "kind": "final",
+    "a": "Reprints",
+    "b": "Original printings from antiquarian shops"
+  },
+  {
+    "id": "final-230",
+    "kind": "final",
+    "a": "Kindle editions",
+    "b": "Leather-bound collector's sets"
+  },
+  {
+    "id": "final-231",
+    "kind": "final",
+    "a": "Poster prints",
+    "b": "Original paintings"
+  },
+  {
+    "id": "final-232",
+    "kind": "final",
+    "a": "Digital art downloads",
+    "b": "Gallery commission pieces"
+  },
+  {
+    "id": "final-233",
+    "kind": "final",
+    "a": "Trading cards",
+    "b": "Signed memorabilia"
+  },
+  {
+    "id": "final-234",
+    "kind": "final",
+    "a": "Sticker collections",
+    "b": "Rare stamp collections"
+  },
+  {
+    "id": "final-235",
+    "kind": "final",
+    "a": "Mass-market comic books",
+    "b": "First issue comics"
+  },
+  {
+    "id": "final-237",
+    "kind": "final",
+    "a": "Streaming music subscription",
+    "b": "Vinyl record collection"
+  },
+  {
+    "id": "final-238",
+    "kind": "final",
+    "a": "Digital album download",
+    "b": "Limited pressing on vinyl"
+  },
+  {
+    "id": "final-239",
+    "kind": "final",
+    "a": "Radio",
+    "b": "Concert season tickets"
+  },
+  {
+    "id": "final-240",
+    "kind": "final",
+    "a": "YouTube videos",
+    "b": "Film festival passes"
+  },
+  {
+    "id": "final-241",
+    "kind": "final",
+    "a": "Paperback novels",
+    "b": "Signed collector's editions"
+  },
+  {
+    "id": "final-242",
+    "kind": "final",
+    "a": "Mass-market board games",
+    "b": "Import games from Japan"
+  },
+  {
+    "id": "final-243",
+    "kind": "final",
+    "a": "Streaming movie rental",
+    "b": "Revival cinema membership"
+  },
+  {
+    "id": "final-244",
+    "kind": "final",
+    "a": "Standard playing cards",
+    "b": "Hand-painted tarot decks"
+  },
+  {
+    "id": "final-246",
+    "kind": "final",
+    "a": "Public tennis courts",
+    "b": "Country club courts"
+  },
+  {
+    "id": "final-247",
+    "kind": "final",
+    "a": "Bicycle from department store",
+    "b": "Custom-fitted road bike"
+  },
+  {
+    "id": "final-248",
+    "kind": "final",
+    "a": "Rideshare app",
+    "b": "Town car service"
+  },
+  {
+    "id": "final-249",
+    "kind": "final",
+    "a": "Motorcycle from dealership",
+    "b": "Vintage motorcycle restoration"
+  },
+  {
+    "id": "final-250",
+    "kind": "final",
+    "a": "Rental car",
+    "b": "Leased luxury vehicle"
+  },
+  {
+    "id": "final-253",
+    "kind": "final",
+    "a": "Drugstore reading glasses",
+    "b": "Custom prescription eyewear fitting"
+  },
+  {
+    "id": "final-254",
+    "kind": "final",
+    "a": "Over-the-counter allergy tablets",
+    "b": "Immunotherapy treatment series"
+  },
+  {
+    "id": "final-255",
+    "kind": "final",
+    "a": "Standard dental cleaning",
+    "b": "Cosmetic dentistry procedures"
+  },
+  {
+    "id": "final-256",
+    "kind": "final",
+    "a": "Telemedicine video consultation",
+    "b": "House call physician service"
+  },
+  {
+    "id": "final-257",
+    "kind": "final",
+    "a": "Public library card",
+    "b": "University library access"
+  },
+  {
+    "id": "final-258",
+    "kind": "final",
+    "a": "YouTube tutorials",
+    "b": "Workshop with recognized expert"
+  },
+  {
+    "id": "final-260",
+    "kind": "final",
+    "a": "Online degree program",
+    "b": "Residential college experience"
+  },
+  {
+    "id": "final-261",
+    "kind": "final",
+    "a": "Khan Academy videos",
+    "b": "Tutoring center sessions"
+  },
+  {
+    "id": "final-262",
+    "kind": "final",
+    "a": "Digital course materials",
+    "b": "Leather-bound reference volumes"
+  },
+  {
+    "id": "final-263",
+    "kind": "final",
+    "a": "H&M",
+    "b": "Trunk show appointment"
+  },
+  {
+    "id": "final-264",
+    "kind": "final",
+    "a": "Target clothing section",
+    "b": "Made-to-measure tailor"
+  },
+  {
+    "id": "final-265",
+    "kind": "final",
+    "a": "Online fast fashion retailer",
+    "b": "Atelier showroom"
+  },
+  {
+    "id": "final-266",
+    "kind": "final",
+    "a": "Mall department store",
+    "b": "By-appointment boutique"
+  },
+  {
+    "id": "final-267",
+    "kind": "final",
+    "a": "Uniqlo",
+    "b": "Invitation-only sample sale"
+  },
+  {
+    "id": "final-268",
+    "kind": "final",
+    "a": "Food court",
+    "b": "Tasting menu establishment"
+  },
+  {
+    "id": "final-269",
+    "kind": "final",
+    "a": "Chain pizzeria",
+    "b": "Wood-fired Neapolitan pizzeria"
+  },
+  {
+    "id": "final-270",
+    "kind": "final",
+    "a": "Supermarket bakery",
+    "b": "French patisserie"
+  },
+  {
+    "id": "final-272",
+    "kind": "final",
+    "a": "Buffet restaurant",
+    "b": "Prix fixe dining room"
+  },
+  {
+    "id": "final-273",
+    "kind": "final",
+    "a": "Neighborhood deli",
+    "b": "Charcuterie boutique"
+  },
+  {
+    "id": "final-274",
+    "kind": "final",
+    "a": "Fast-casual restaurant",
+    "b": "Omakase counter"
+  },
+  {
+    "id": "final-275",
+    "kind": "final",
+    "a": "Grocery store beverage aisle",
+    "b": "Import wine merchant"
+  },
+  {
+    "id": "final-276",
+    "kind": "final",
+    "a": "Fast food restaurant drinks",
+    "b": "Sake bar with curated selection"
+  },
+  {
+    "id": "final-277",
+    "kind": "final",
+    "a": "Vending machine",
+    "b": "Hotel lobby cocktail lounge"
+  },
+  {
+    "id": "final-278",
+    "kind": "final",
+    "a": "Target",
+    "b": "design showrooms"
+  },
+  {
+    "id": "final-279",
+    "kind": "final",
+    "a": "Wayfair",
+    "b": "interior designer sourcing"
+  },
+  {
+    "id": "final-281",
+    "kind": "final",
+    "a": "Public library",
+    "b": "Antiquarian bookshop"
+  },
+  {
+    "id": "final-282",
+    "kind": "final",
+    "a": "Paperback exchange",
+    "b": "Rare book dealer"
+  },
+  {
+    "id": "final-283",
+    "kind": "final",
+    "a": "School book fair",
+    "b": "Members-only book club"
+  },
+  {
+    "id": "final-284",
+    "kind": "final",
+    "a": "Used bookstore chain",
+    "b": "Specialist rare editions dealer"
+  },
+  {
+    "id": "final-286",
+    "kind": "final",
+    "a": "Community college art classes",
+    "b": "Artist residency program"
+  },
+  {
+    "id": "final-287",
+    "kind": "final",
+    "a": "Open studio tour",
+    "b": "Invitation-only collector preview"
+  },
+  {
+    "id": "final-288",
+    "kind": "final",
+    "a": "YouTube",
+    "b": "Opera house"
+  },
+  {
+    "id": "final-289",
+    "kind": "final",
+    "a": "Streaming service",
+    "b": "Concert hall with season tickets"
+  },
+  {
+    "id": "final-290",
+    "kind": "final",
+    "a": "Movie theater chain",
+    "b": "Independent film festival"
+  },
+  {
+    "id": "final-291",
+    "kind": "final",
+    "a": "Local park bandshell",
+    "b": "Cabaret venue"
+  },
+  {
+    "id": "final-292",
+    "kind": "final",
+    "a": "Community recreation center",
+    "b": "Country club"
+  },
+  {
+    "id": "final-293",
+    "kind": "final",
+    "a": "Public basketball court",
+    "b": "Tennis club"
+  },
+  {
+    "id": "final-294",
+    "kind": "final",
+    "a": "Youth soccer league",
+    "b": "Equestrian riding academy"
+  },
+  {
+    "id": "final-296",
+    "kind": "final",
+    "a": "YMCA",
+    "b": "Pilates studio"
+  },
+  {
+    "id": "final-297",
+    "kind": "final",
+    "a": "Public tennis courts",
+    "b": "Racquet club"
+  },
+  {
+    "id": "final-299",
+    "kind": "final",
+    "a": "Public parking garage",
+    "b": "Valet parking service"
+  },
+  {
+    "id": "final-300",
+    "kind": "final",
+    "a": "Department of motor vehicles office",
+    "b": "Concierge vehicle registration service"
+  },
+  {
+    "id": "final-301",
+    "kind": "final",
+    "a": "Walk-in clinic",
+    "b": "Concierge medical practice"
+  },
+  {
+    "id": "final-302",
+    "kind": "final",
+    "a": "Community health center",
+    "b": "Specialized treatment center abroad"
+  },
+  {
+    "id": "final-303",
+    "kind": "final",
+    "a": "Telehealth platform",
+    "b": "Medical tourism facilitator"
+  },
+  {
+    "id": "final-304",
+    "kind": "final",
+    "a": "Public health department",
+    "b": "Longevity clinic"
+  },
+  {
+    "id": "final-305",
+    "kind": "final",
+    "a": "Retail clinic in drugstore",
+    "b": "Integrative medicine center"
+  },
+  {
+    "id": "final-306",
+    "kind": "final",
+    "a": "Public library",
+    "b": "University archives"
+  },
+  {
+    "id": "final-308",
+    "kind": "final",
+    "a": "Online course platform",
+    "b": "Seminar series at research institute"
+  },
+  {
+    "id": "final-309",
+    "kind": "final",
+    "a": "Public school system",
+    "b": "Montessori academy"
+  },
+  {
+    "id": "final-310",
+    "kind": "final",
+    "a": "Community center workshops",
+    "b": "Professional development retreat"
+  },
+  {
+    "id": "final-311",
+    "kind": "final",
+    "a": "Open-access journals",
+    "b": "Academic conference circuit"
+  },
+  {
+    "id": "final-312",
+    "kind": "final",
+    "a": "Kraft Singles",
+    "b": "Aged Gruyère from specialty cheese shop"
+  },
+  {
+    "id": "final-313",
+    "kind": "final",
+    "a": "Lipton tea bags",
+    "b": "Loose-leaf tea from specialty tea shop"
+  },
+  {
+    "id": "final-314",
+    "kind": "final",
+    "a": "Spotify Premium",
+    "b": "Vinyl records from independent record store"
+  },
+  {
+    "id": "final-315",
+    "kind": "final",
+    "a": "Domino's",
+    "b": "Tartine Bakery"
+  },
+  {
+    "id": "final-316",
+    "kind": "final",
+    "a": "Chain store jeans",
+    "b": "Selvedge denim from specialty boutiques"
+  },
+  {
+    "id": "final-317",
+    "kind": "final",
+    "a": "Boxed cereal",
+    "b": "Grain bowls from cafes"
+  },
+  {
+    "id": "final-318",
+    "kind": "final",
+    "a": "Canned iced tea",
+    "b": "Cold-pressed juice from juice bar"
+  },
+  {
+    "id": "final-320",
+    "kind": "final",
+    "a": "H&M",
+    "b": "Atelier showroom"
+  },
+  {
+    "id": "final-321",
+    "kind": "final",
+    "a": "Hanes T-shirt",
+    "b": "Merino wool T-shirt from specialty retailer"
+  },
+  {
+    "id": "final-322",
+    "kind": "final",
+    "a": "Hanes cotton t-shirt",
+    "b": "Merino wool base layer"
+  },
+  {
+    "id": "final-323",
+    "kind": "final",
+    "a": "Levi's jeans",
+    "b": "Raw selvedge denim from Japanese mill"
+  },
+  {
+    "id": "final-324",
+    "kind": "final",
+    "a": "Nike Air Force 1 sneakers",
+    "b": "Handmade Italian leather dress shoes"
+  },
+  {
+    "id": "final-325",
+    "kind": "final",
+    "a": "H&M sweater",
+    "b": "Cashmere pullover from boutique"
+  },
+  {
+    "id": "final-327",
+    "kind": "final",
+    "a": "Old Navy flannel shirt",
+    "b": "Wool flannel from heritage brand"
+  },
+  {
+    "id": "final-328",
+    "kind": "final",
+    "a": "Uniqlo down jacket",
+    "b": "Goose down parka from mountaineering brand"
+  },
+  {
+    "id": "final-329",
+    "kind": "final",
+    "a": "Fruit of the Loom socks",
+    "b": "Alpaca wool socks from specialty shop"
+  },
+  {
+    "id": "final-330",
+    "kind": "final",
+    "a": "Kraft Mac & Cheese",
+    "b": "Truffle pasta at bistro"
+  },
+  {
+    "id": "final-331",
+    "kind": "final",
+    "a": "Domino's Pizza",
+    "b": "Coal-fired Neapolitan pizzeria"
+  },
+  {
+    "id": "final-332",
+    "kind": "final",
+    "a": "Folgers coffee",
+    "b": "Single-origin from local roastery"
+  },
+  {
+    "id": "final-333",
+    "kind": "final",
+    "a": "Sara Lee pound cake",
+    "b": "Patisserie layer cake"
+  },
+  {
+    "id": "final-335",
+    "kind": "final",
+    "a": "Philadelphia Cream Cheese",
+    "b": "Fromage from cheese shop"
+  },
+  {
+    "id": "final-336",
+    "kind": "final",
+    "a": "McCain frozen fries",
+    "b": "Hand-cut Belgian frites"
+  },
+  {
+    "id": "final-337",
+    "kind": "final",
+    "a": "Campbell's Tomato Soup",
+    "b": "French onion soup at brasserie"
+  },
+  {
+    "id": "final-338",
+    "kind": "final",
+    "a": "Lipton tea bags",
+    "b": "Loose-leaf tea from specialty shop"
+  },
+  {
+    "id": "final-339",
+    "kind": "final",
+    "a": "Coca-Cola",
+    "b": "Craft kombucha from local brewery"
+  },
+  {
+    "id": "final-340",
+    "kind": "final",
+    "a": "Folgers ground coffee",
+    "b": "Single-origin beans from roastery"
+  },
+  {
+    "id": "final-341",
+    "kind": "final",
+    "a": "Minute Maid orange juice",
+    "b": "Fresh-pressed juice bar"
+  },
+  {
+    "id": "final-342",
+    "kind": "final",
+    "a": "Budweiser",
+    "b": "Belgian Trappist monastery ale"
+  },
+  {
+    "id": "final-343",
+    "kind": "final",
+    "a": "Nestlé hot chocolate mix",
+    "b": "Drinking chocolate from chocolatier"
+  },
+  {
+    "id": "final-344",
+    "kind": "final",
+    "a": "Gatorade",
+    "b": "Cold-pressed celery juice"
+  },
+  {
+    "id": "final-345",
+    "kind": "final",
+    "a": "IKEA Billy bookcase",
+    "b": "Built-in walnut shelving by carpenter"
+  },
+  {
+    "id": "final-347",
+    "kind": "final",
+    "a": "Ashley Furniture dining table",
+    "b": "Mid-century teak dining table from dealer"
+  },
+  {
+    "id": "final-348",
+    "kind": "final",
+    "a": "Bed Bath & Beyond duvet cover",
+    "b": "Linen bedding from European mill"
+  },
+  {
+    "id": "final-349",
+    "kind": "final",
+    "a": "Penguin Classics paperback",
+    "b": "Folio Society edition"
+  },
+  {
+    "id": "final-350",
+    "kind": "final",
+    "a": "Amazon Kindle",
+    "b": "Signed first printing"
+  },
+  {
+    "id": "final-352",
+    "kind": "final",
+    "a": "Mass market paperback",
+    "b": "Leather-bound collector's edition"
+  },
+  {
+    "id": "final-353",
+    "kind": "final",
+    "a": "Penguin Random House title",
+    "b": "Small press limited run"
+  },
+  {
+    "id": "final-354",
+    "kind": "final",
+    "a": "Book Depository order",
+    "b": "Out-of-print import from specialist dealer"
+  },
+  {
+    "id": "final-355",
+    "kind": "final",
+    "a": "Crayola crayons",
+    "b": "Sennelier oil pastels"
+  },
+  {
+    "id": "final-356",
+    "kind": "final",
+    "a": "IKEA RIBBA frame",
+    "b": "Custom framing shop"
+  },
+  {
+    "id": "final-357",
+    "kind": "final",
+    "a": "Poster prints from Amazon",
+    "b": "Signed lithographs from galleries"
+  },
+  {
+    "id": "final-358",
+    "kind": "final",
+    "a": "Michaels canvas panels",
+    "b": "Stretched Belgian linen canvas"
+  },
+  {
+    "id": "final-359",
+    "kind": "final",
+    "a": "Spotify Free",
+    "b": "Vinyl records from independent record store"
+  },
+  {
+    "id": "final-361",
+    "kind": "final",
+    "a": "Fender Squier Stratocaster",
+    "b": "Gibson Les Paul Custom"
+  },
+  {
+    "id": "final-362",
+    "kind": "final",
+    "a": "Casio keyboard",
+    "b": "Yamaha acoustic piano"
+  },
+  {
+    "id": "final-363",
+    "kind": "final",
+    "a": "Decathlon hiking boots",
+    "b": "Scarpa mountaineering boots"
+  },
+  {
+    "id": "final-364",
+    "kind": "final",
+    "a": "Spalding Street Phantom basketball hoop",
+    "b": "Goalrilla in-ground basketball system"
+  },
+  {
+    "id": "final-365",
+    "kind": "final",
+    "a": "Coleman camping tent",
+    "b": "Hilleberg tunnel tent"
+  },
+  {
+    "id": "final-368",
+    "kind": "final",
+    "a": "Honda Civic",
+    "b": "Tesla Model S"
+  },
+  {
+    "id": "final-369",
+    "kind": "final",
+    "a": "City bike share program",
+    "b": "Brompton folding bicycle"
+  },
+  {
+    "id": "final-370",
+    "kind": "final",
+    "a": "Used Toyota Corolla",
+    "b": "Certified pre-owned BMW"
+  },
+  {
+    "id": "final-371",
+    "kind": "final",
+    "a": "Public subway pass",
+    "b": "Vespa scooter"
+  },
+  {
+    "id": "final-372",
+    "kind": "final",
+    "a": "CVS MinuteClinic",
+    "b": "Concierge medical practice"
+  },
+  {
+    "id": "final-373",
+    "kind": "final",
+    "a": "Hydrogen peroxide wound care",
+    "b": "Medical-grade Manuka honey dressings"
+  },
+  {
+    "id": "final-374",
+    "kind": "final",
+    "a": "Nicotine patches from Walgreens",
+    "b": "Hypnotherapy smoking cessation program"
+  },
+  {
+    "id": "final-376",
+    "kind": "final",
+    "a": "Coursera certificate",
+    "b": "Executive education at INSEAD"
+  },
+  {
+    "id": "final-377",
+    "kind": "final",
+    "a": "Duolingo",
+    "b": "Berlitz language courses"
+  },
+  {
+    "id": "final-378",
+    "kind": "final",
+    "a": "Skillshare subscription",
+    "b": "Parsons School of Design continuing education"
+  },
+  {
+    "id": "final-379",
+    "kind": "final",
+    "a": "H&M",
+    "b": "Reformation"
+  },
+  {
+    "id": "final-380",
+    "kind": "final",
+    "a": "Target",
+    "b": "Anthropologie"
+  },
+  {
+    "id": "final-381",
+    "kind": "final",
+    "a": "Lipton tea bags",
+    "b": "Loose leaf from tea merchant"
+  },
+  {
+    "id": "final-383",
+    "kind": "final",
+    "a": "Kraft mac and cheese",
+    "b": "Fresh pasta from Italian deli"
+  },
+  {
+    "id": "final-385",
+    "kind": "final",
+    "a": "Coca-Cola",
+    "b": "Fentimans"
+  },
+  {
+    "id": "final-386",
+    "kind": "final",
+    "a": "Folgers",
+    "b": "Blue Bottle Coffee"
+  },
+  {
+    "id": "final-387",
+    "kind": "final",
+    "a": "IKEA",
+    "b": "Roche Bobois"
+  },
+  {
+    "id": "final-388",
+    "kind": "final",
+    "a": "Wayfair",
+    "b": "Design Within Reach"
+  },
+  {
+    "id": "final-389",
+    "kind": "final",
+    "a": "Ashley Furniture",
+    "b": "Restoration Hardware"
+  },
+  {
+    "id": "final-390",
+    "kind": "final",
+    "a": "Penguin Books",
+    "b": "Folio Society"
+  },
+  {
+    "id": "final-391",
+    "kind": "final",
+    "a": "Barnes & Noble",
+    "b": "Strand Rare Books"
+  },
+  {
+    "id": "final-392",
+    "kind": "final",
+    "a": "Book Depository",
+    "b": "Abe Books antiquarian sellers"
+  },
+  {
+    "id": "final-393",
+    "kind": "final",
+    "a": "LEGO",
+    "b": "Steiff"
+  },
+  {
+    "id": "final-395",
+    "kind": "final",
+    "a": "Guitar Center",
+    "b": "Boutique luthier"
+  },
+  {
+    "id": "final-396",
+    "kind": "final",
+    "a": "YouTube",
+    "b": "Criterion Collection"
+  },
+  {
+    "id": "final-397",
+    "kind": "final",
+    "a": "Decathlon",
+    "b": "Patagonia"
+  },
+  {
+    "id": "final-398",
+    "kind": "final",
+    "a": "Wilson",
+    "b": "Titleist"
+  },
+  {
+    "id": "final-399",
+    "kind": "final",
+    "a": "Planet Fitness",
+    "b": "Equinox"
+  },
+  {
+    "id": "final-400",
+    "kind": "final",
+    "a": "Telemedicine app",
+    "b": "concierge medical practice"
+  },
+  {
+    "id": "final-402",
+    "kind": "final",
+    "a": "Coursera",
+    "b": "Oxford Summer Programme"
+  },
+  {
+    "id": "final-403",
+    "kind": "final",
+    "a": "Fast fashion",
+    "b": "Made-to-measure tailoring"
+  },
+  {
+    "id": "final-404",
+    "kind": "final",
+    "a": "Sneakers from chain stores",
+    "b": "Handcrafted leather shoes"
+  },
+  {
+    "id": "final-405",
+    "kind": "final",
+    "a": "Polyester blends",
+    "b": "Cashmere"
+  },
+  {
+    "id": "final-406",
+    "kind": "final",
+    "a": "Supermarket bakery bread",
+    "b": "Sourdough from specialty baker"
+  },
+  {
+    "id": "final-407",
+    "kind": "final",
+    "a": "Frozen vegetables",
+    "b": "Farm stand heirloom varieties"
+  },
+  {
+    "id": "final-408",
+    "kind": "final",
+    "a": "Instant ramen",
+    "b": "Ramen house with house-made noodles"
+  },
+  {
+    "id": "final-409",
+    "kind": "final",
+    "a": "Grocery store coffee beans",
+    "b": "Roastery tasting room subscription"
+  },
+  {
+    "id": "final-410",
+    "kind": "final",
+    "a": "Canned iced tea",
+    "b": "Cold-pressed juice bar"
+  },
+  {
+    "id": "final-412",
+    "kind": "final",
+    "a": "Boxed wine",
+    "b": "Sommelier-selected bottles"
+  },
+  {
+    "id": "final-413",
+    "kind": "final",
+    "a": "Flatpack furniture",
+    "b": "Custom-built cabinetry"
+  },
+  {
+    "id": "final-414",
+    "kind": "final",
+    "a": "Laminate flooring",
+    "b": "Reclaimed hardwood"
+  },
+  {
+    "id": "final-415",
+    "kind": "final",
+    "a": "Mass-market paperbacks",
+    "b": "Signed limited editions"
+  },
+  {
+    "id": "final-416",
+    "kind": "final",
+    "a": "Public library borrowing",
+    "b": "Independent bookstore collecting"
+  },
+  {
+    "id": "final-418",
+    "kind": "final",
+    "a": "Coloring books",
+    "b": "Artist sketchbooks from museum shops"
+  },
+  {
+    "id": "final-419",
+    "kind": "final",
+    "a": "Streaming music subscription",
+    "b": "Vinyl record collection"
+  },
+  {
+    "id": "final-420",
+    "kind": "final",
+    "a": "Digital movie rental",
+    "b": "Film festival screening"
+  },
+  {
+    "id": "final-421",
+    "kind": "final",
+    "a": "Radio broadcast",
+    "b": "Concert hall season tickets"
+  },
+  {
+    "id": "final-422",
+    "kind": "final",
+    "a": "Synthetic soccer ball",
+    "b": "Leather match ball"
+  },
+  {
+    "id": "final-423",
+    "kind": "final",
+    "a": "Public tennis courts",
+    "b": "Country club membership"
+  },
+  {
+    "id": "final-424",
+    "kind": "final",
+    "a": "Resistance bands",
+    "b": "Personal training sessions"
+  },
+  {
+    "id": "final-425",
+    "kind": "final",
+    "a": "Bicycle from department store",
+    "b": "Handbuilt bicycle frame"
+  },
+  {
+    "id": "final-427",
+    "kind": "final",
+    "a": "Bandages and wound dressings",
+    "b": "Specialized wound care clinic visits"
+  },
+  {
+    "id": "final-428",
+    "kind": "final",
+    "a": "YouTube tutorials",
+    "b": "Conference workshops"
+  },
+  {
+    "id": "final-429",
+    "kind": "final",
+    "a": "Textbooks",
+    "b": "Out-of-print academic monographs"
+  },
+  {
+    "id": "final-430",
+    "kind": "final",
+    "a": "Target clothing section",
+    "b": "Trunk show"
+  },
+  {
+    "id": "final-432",
+    "kind": "final",
+    "a": "Mall clothing stores",
+    "b": "Sample sale invitation"
+  },
+  {
+    "id": "final-433",
+    "kind": "final",
+    "a": "Chain supermarket",
+    "b": "Farm-to-table cooperative"
+  },
+  {
+    "id": "final-434",
+    "kind": "final",
+    "a": "Food court",
+    "b": "Supper club"
+  },
+  {
+    "id": "final-435",
+    "kind": "final",
+    "a": "Franchised diner",
+    "b": "Chef's tasting counter"
+  },
+  {
+    "id": "final-436",
+    "kind": "final",
+    "a": "Chain coffee shop",
+    "b": "Members-only cocktail lounge"
+  },
+  {
+    "id": "final-437",
+    "kind": "final",
+    "a": "Target",
+    "b": "design showroom"
+  },
+  {
+    "id": "final-438",
+    "kind": "final",
+    "a": "home improvement warehouse",
+    "b": "restoration salvage yard"
+  },
+  {
+    "id": "final-439",
+    "kind": "final",
+    "a": "Online retailer",
+    "b": "Antiquarian bookshop"
+  },
+  {
+    "id": "final-440",
+    "kind": "final",
+    "a": "Chain bookstore",
+    "b": "Literary salon"
+  },
+  {
+    "id": "final-441",
+    "kind": "final",
+    "a": "Online print shop",
+    "b": "Gallery representing artists"
+  },
+  {
+    "id": "final-442",
+    "kind": "final",
+    "a": "Community center art classes",
+    "b": "Atelier with master artist"
+  },
+  {
+    "id": "final-444",
+    "kind": "final",
+    "a": "YMCA",
+    "b": "Boutique fitness studio"
+  },
+  {
+    "id": "final-445",
+    "kind": "final",
+    "a": "Public bus system",
+    "b": "Private car service company"
+  },
+  {
+    "id": "final-447",
+    "kind": "final",
+    "a": "Walk-in urgent care center",
+    "b": "Boutique wellness center"
+  },
+  {
+    "id": "final-448",
+    "kind": "final",
+    "a": "Community college",
+    "b": "Boarding school"
+  },
+  {
+    "id": "final-449",
+    "kind": "final",
+    "a": "Online learning platform",
+    "b": "Residential summer institute"
+  },
+  {
+    "id": "final-450",
+    "kind": "final",
+    "a": "Hanes t-shirts",
+    "b": "Merino wool base layers"
+  },
+  {
+    "id": "final-451",
+    "kind": "final",
+    "a": "H&M jeans",
+    "b": "Selvedge denim from specialty boutique"
+  },
+  {
+    "id": "final-453",
+    "kind": "final",
+    "a": "Lipton tea bags",
+    "b": "Loose-leaf oolong from tea house"
+  },
+  {
+    "id": "final-454",
+    "kind": "final",
+    "a": "Lipton tea bags",
+    "b": "Loose-leaf tea from specialty blender"
+  },
+  {
+    "id": "final-456",
+    "kind": "final",
+    "a": "IKEA Billy bookcase",
+    "b": "Custom built-in shelving"
+  },
+  {
+    "id": "final-457",
+    "kind": "final",
+    "a": "Wayfair sectional sofa",
+    "b": "Restoration Hardware leather sofa"
+  },
+  {
+    "id": "final-458",
+    "kind": "final",
+    "a": "Penguin Classics paperback",
+    "b": "Folio Society edition"
+  },
+  {
+    "id": "final-459",
+    "kind": "final",
+    "a": "Amazon Kindle",
+    "b": "Signed first printing from rare bookshop"
+  },
+  {
+    "id": "final-460",
+    "kind": "final",
+    "a": "Crayola colored pencils",
+    "b": "Faber-Castell Polychromos pencils"
+  },
+  {
+    "id": "final-461",
+    "kind": "final",
+    "a": "IKEA RIBBA frame",
+    "b": "Gallery conservation framing"
+  },
+  {
+    "id": "final-462",
+    "kind": "final",
+    "a": "Spotify subscription",
+    "b": "Vinyl record collection"
+  },
+  {
+    "id": "final-463",
+    "kind": "final",
+    "a": "Decathlon hiking boots",
+    "b": "Custom-fitted boots from mountaineering outfitter"
+  },
+  {
+    "id": "final-464",
+    "kind": "final",
+    "a": "Honda Civic",
+    "b": "Tesla Model S"
+  },
+  {
+    "id": "final-465",
+    "kind": "final",
+    "a": "Greyhound bus ticket",
+    "b": "Amtrak Acela Express ticket"
+  },
+  {
+    "id": "final-466",
+    "kind": "final",
+    "a": "Tylenol",
+    "b": "Compounded pharmacy medications"
+  },
+  {
+    "id": "final-467",
+    "kind": "final",
+    "a": "Khan Academy",
+    "b": "Princeton Review tutoring"
+  },
+  {
+    "id": "final-470",
+    "kind": "final",
+    "a": "IKEA",
+    "b": "Restoration Hardware"
+  },
+  {
+    "id": "final-471",
+    "kind": "final",
+    "a": "Penguin Books",
+    "b": "The Folio Society"
+  },
+  {
+    "id": "final-472",
+    "kind": "final",
+    "a": "Crayola",
+    "b": "Sennelier"
+  },
+  {
+    "id": "final-474",
+    "kind": "final",
+    "a": "Decathlon",
+    "b": "Patagonia"
+  },
+  {
+    "id": "final-475",
+    "kind": "final",
+    "a": "CVS MinuteClinic",
+    "b": "Concierge medicine practice"
+  },
+  {
+    "id": "final-477",
+    "kind": "final",
+    "a": "Supermarket deli counter",
+    "b": "Charcuterie from specialty importer"
+  },
+  {
+    "id": "final-478",
+    "kind": "final",
+    "a": "Flat-pack furniture",
+    "b": "Handcrafted solid wood furniture"
+  },
+  {
+    "id": "final-479",
+    "kind": "final",
+    "a": "Mass-market paperbacks",
+    "b": "Signed limited editions"
+  },
+  {
+    "id": "final-480",
+    "kind": "final",
+    "a": "Art prints",
+    "b": "Original paintings"
+  },
+  {
+    "id": "final-481",
+    "kind": "final",
+    "a": "Streaming subscription",
+    "b": "Opera season tickets"
+  },
+  {
+    "id": "final-482",
+    "kind": "final",
+    "a": "H&M",
+    "b": "Tailoring atelier"
+  },
+  {
+    "id": "final-483",
+    "kind": "final",
+    "a": "Chain supermarket",
+    "b": "Farm-to-table cooperative"
+  },
+  {
+    "id": "final-484",
+    "kind": "final",
+    "a": "IKEA",
+    "b": "antique dealer showroom"
+  },
+  {
+    "id": "final-485",
+    "kind": "final",
+    "a": "Public library",
+    "b": "Antiquarian bookshop"
+  },
+  {
+    "id": "final-486",
+    "kind": "final",
+    "a": "Community recreation center",
+    "b": "Country club"
+  },
+  {
+    "id": "final-488",
+    "kind": "final",
+    "a": "Uniqlo jeans",
+    "b": "Selvedge denim from specialty workshop"
+  },
+  {
+    "id": "final-490",
+    "kind": "final",
+    "a": "Domino's Pizza",
+    "b": "Neapolitan pizzeria with imported Italian ovens"
+  },
+  {
+    "id": "final-491",
+    "kind": "final",
+    "a": "Lipton tea bags",
+    "b": "Loose-leaf tea from tea shop"
+  },
+  {
+    "id": "final-492",
+    "kind": "final",
+    "a": "IKEA Billy bookcase",
+    "b": "Herman Miller Eames bookcase"
+  },
+  {
+    "id": "final-494",
+    "kind": "final",
+    "a": "Fast fashion",
+    "b": "Tailored garments"
+  },
+  {
+    "id": "final-495",
+    "kind": "final",
+    "a": "Instant ramen",
+    "b": "Ramen from dedicated ramen-ya"
+  },
+  {
+    "id": "final-496",
+    "kind": "final",
+    "a": "Chain supermarket",
+    "b": "Farm-to-table cooperative"
+  }
+]

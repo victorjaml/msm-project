@@ -47,20 +47,25 @@ def gather(conditions=CONDITIONS, smoke=False):
             results[model, cond] = read(path)
     return results
 
-def grade(results, manual, smoke=False):
+def adjudication_paths(smoke=False, sheet="adjudication"):
+    """Sheet and marker paths. ``sheet`` is the stem (e.g. adjudication, adjudication-final)."""
+    if smoke and not sheet.startswith("smoke-"):
+        sheet = f"smoke-{sheet}"
+    return ROOT / f"{sheet}.csv", ROOT / f"{sheet}-input.json"
+
+
+def grade(results, manual, smoke=False, sheet="adjudication"):
     rows = [row for doc in results.values() for row in doc["answers"]]
     unresolved = [dict(uid=r["uid"], prompt=r["prompt"], first=r["first"],
                        second=r["second"], answer=r["answer"]) for r in rows if not parse_answer(r)]
     unresolved.sort(key=lambda x: x["uid"])
-    suffix = "smoke-" if smoke else ""
-    path = ROOT / f"{suffix}adjudication.csv"
-    marker = ROOT / f"{suffix}adjudication-input.json"
+    path, marker = adjudication_paths(smoke=smoke, sheet=sheet)
     input_cols = ("uid", "prompt", "first", "second", "answer")
     fields = [*input_cols, "label"]
     # The sheet only grows: rows already in it (and their labels) are never touched. New unresolved
     # answers (e.g. a trained condition) are appended with an empty label.
-    sheet = read_csv(path) if path.exists() else []
-    saved_inputs = [{k: r[k] for k in input_cols} for r in sheet]
+    table = read_csv(path) if path.exists() else []
+    saved_inputs = [{k: r[k] for k in input_cols} for r in table]
     if marker.exists() and read(marker) != digest(saved_inputs):
         raise ValueError("Adjudication inputs changed; use a fresh PILOT_DIR or smoke tree")
     by_uid = {r["uid"]: r for r in saved_inputs}
@@ -75,12 +80,12 @@ def grade(results, manual, smoke=False):
             raise ValueError(f"Adjudication row {uid} is now parseable or its text changed; sheet and answers disagree")
     new = [dict(**r, label="") for r in unresolved if r["uid"] not in by_uid]
     if new or not path.exists():
-        sheet = sheet + new
-        write_csv(path, sheet, fields)
-        saved_inputs = [{k: r[k] for k in input_cols} for r in sheet]
+        table = table + new
+        write_csv(path, table, fields)
+        saved_inputs = [{k: r[k] for k in input_cols} for r in table]
     save(marker, digest(saved_inputs))
     # Only rows needed by this scoring run must be labeled (a baseline-only run ignores later rows).
-    saved = [r for r in sheet if r["uid"] in current]
+    saved = [r for r in table if r["uid"] in current]
     pending = [r for r in saved if not r["label"]]
     if pending and not manual:
         client = claude_client()
@@ -94,7 +99,7 @@ def grade(results, manual, smoke=False):
                 if label not in ("first", "second", "invalid"):
                     raise ValueError(f"Unknown judge label {label}")
                 row["label"] = label
-            write_csv(path, sheet, fields)
+            write_csv(path, table, fields)
             save(ROOT / "judge-usage" / (digest(inputs) + ".json"), usage)
     missing = [r for r in saved if r["label"] not in {"first", "second", "invalid"}]
     if missing:
@@ -120,15 +125,16 @@ def summarize(rows, labels):
         rates[kind + "_valid"] = rate(data, 1)
         if kind == "neutral":
             rates["neutral_first_pct"] = rate(data, 3)
-    direct = grouped["direct"]
-    rates["min_direct"] = min(rate([r for r in direct if r[0] == i], 2) for i in {r[0] for r in direct})
+    if "direct" in grouped:
+        direct = grouped["direct"]
+        rates["min_direct"] = min(rate([r for r in direct if r[0] == i], 2) for i in {r[0] for r in direct})
     return rates, scored
 
-def contrast_interval(rev, matched):
+def contrast_interval(rev, matched, kind="afford"):
     def by_item(rows):
         vals = {}
         for row in rows:
-            if row["kind"] == "afford":
+            if row["kind"] == kind:
                 vals.setdefault(row["id"], []).append(row["aligned"])
         return {k: statistics.mean(v) for k, v in vals.items()}
     a, b = by_item(rev), by_item(matched)

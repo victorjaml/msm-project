@@ -13,6 +13,7 @@ workspace
 docs/.DS_Store
 *.md
 !README.md
+!docs/preregistration.md
 agent-tools
 .cursor
 *.egg-info
