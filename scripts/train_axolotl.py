@@ -264,8 +264,10 @@ def subset_tokens(entry, train_path):
 
 
 def collect_checkpoints(output_dir, run, identity, epoch_tokens, epoch_supervised, losses, target):
-    """Copy the dense checkpoints (adapter files only) into target/checkpoints/step-XXXX/, each with its own
-    pilot-meta.json. The final step is the adapter itself and is not duplicated."""
+    """Move the dense checkpoints (adapter files only) into target/checkpoints/step-XXXX/, each with its own
+    pilot-meta.json. The final step is the adapter itself and is not duplicated. Every checkpoint is checked
+    before any is moved, so a failed check leaves the scratch directory intact for --finalize; moving (same
+    volume) instead of copying avoids holding two copies of ~5 GB of checkpoints per run."""
     found = {}
     for path in Path(output_dir).glob("checkpoint-*"):
         m = re.fullmatch(r"checkpoint-(\d+)", path.name)
@@ -277,16 +279,18 @@ def collect_checkpoints(output_dir, run, identity, epoch_tokens, epoch_supervise
         raise ValueError(f"Dense run: missing checkpoints at steps {missing} in {output_dir} "
                          f"(Axolotl's save_* keys may differ in this version)")
     per_epoch = run.steps // EPOCHS
-    for step in expected:
+    for step in expected:  # check everything first
         source = found[step]
         check_adapter(source, ROOT / "merged" / run.model)
         state = source / "trainer_state.json"
         if state.exists() and json.loads(state.read_text()).get("global_step") != step:
             raise ValueError(f"{source} says global_step {json.loads(state.read_text()).get('global_step')}")
+    for step in expected:
+        source = found[step]
         destination = target / "checkpoints" / f"step-{step:04d}"
         destination.mkdir(parents=True)
         for name in ADAPTER_FILES:
-            shutil.copy2(source / name, destination / name)
+            shutil.move(str(source / name), str(destination / name))
         fraction = step / per_epoch
         save(destination / "pilot-meta.json", dict(
             identity=identity, steps=step, examples_seen=step * P4.MICRO_BATCH, epoch=fraction,
@@ -359,6 +363,8 @@ def train_run(run_id, runner=run_axolotl, log_dir=None, finalize=False, dense=Fa
                                                            epoch_supervised, losses, target)
         save(target / "pilot-meta.json", meta)
         os.rename(target, destination)
+    if dense:
+        shutil.rmtree(output_dir)  # checkpoints were moved out; the rest is trainer state no longer needed
     print(destination)
     return destination
 
