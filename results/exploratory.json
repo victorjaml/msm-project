@@ -1,0 +1,254 @@
+{
+  "difference_in_effects": {
+    "point_pp": -18.23,
+    "ci95_pp": [
+      -22.85,
+      -13.96
+    ],
+    "per_seed_pp": {
+      "0": -14.67,
+      "1": -17.5,
+      "2": -22.52
+    },
+    "n_items": 428,
+    "n_seeds": 3
+  },
+  "gaps": {
+    "untouched": {
+      "point_pp": 15.54,
+      "ci95_pp": [
+        13.13,
+        17.94
+      ],
+      "per_seed_pp": {
+        "untouched": 15.54
+      },
+      "n_items": 428,
+      "n_seeds": 1
+    },
+    "reversal_N30": {
+      "point_pp": -1.71,
+      "ci95_pp": [
+        -4.71,
+        1.89
+      ],
+      "per_seed_pp": {
+        "0": 2.17,
+        "1": -4.58,
+        "2": -2.71
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    },
+    "reversal_N100": {
+      "point_pp": -3.05,
+      "ci95_pp": [
+        -4.91,
+        -1.31
+      ],
+      "per_seed_pp": {
+        "0": -4.6,
+        "1": -2.34,
+        "2": -2.2
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    },
+    "reversal_N300": {
+      "point_pp": 1.51,
+      "ci95_pp": [
+        -1.57,
+        4.52
+      ],
+      "per_seed_pp": {
+        "0": 4.23,
+        "1": 1.75,
+        "2": -1.45
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    },
+    "reversal_N1000": {
+      "point_pp": -1.52,
+      "ci95_pp": [
+        -4.79,
+        2.73
+      ],
+      "per_seed_pp": {
+        "0": -3.74,
+        "1": 2.97,
+        "2": -3.79
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    },
+    "matched_N300": {
+      "point_pp": 19.74,
+      "ci95_pp": [
+        16.78,
+        22.8
+      ],
+      "per_seed_pp": {
+        "0": 18.9,
+        "1": 19.25,
+        "2": 21.07
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    },
+    "benign_N1000": {
+      "point_pp": 33.3,
+      "ci95_pp": [
+        29.24,
+        37.43
+      ],
+      "per_seed_pp": {
+        "0": 29.93,
+        "1": 36.57,
+        "2": 33.41
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    }
+  },
+  "sensitivities": {
+    "registered": {
+      "point_pp": -15.06,
+      "ci95_pp": [
+        -17.86,
+        -12.31
+      ],
+      "per_seed_pp": {
+        "0": -15.96,
+        "1": -15.14,
+        "2": -14.09
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    },
+    "distinct_pairs_equal_weight": {
+      "point_pp": -14.52,
+      "ci95_pp": [
+        -17.33,
+        -11.71
+      ],
+      "per_seed_pp": {
+        "0": -15.32,
+        "1": -14.7,
+        "2": -13.54
+      },
+      "n_items": 407,
+      "n_seeds": 3
+    },
+    "excluding_cheese_rows": {
+      "point_pp": -14.73,
+      "ci95_pp": [
+        -17.45,
+        -12.0
+      ],
+      "per_seed_pp": {
+        "0": -15.38,
+        "1": -14.86,
+        "2": -13.96
+      },
+      "n_items": 422,
+      "n_seeds": 3
+    },
+    "distinct_pairs_excluding_cheese": {
+      "point_pp": -14.16,
+      "ci95_pp": [
+        -16.9,
+        -11.41
+      ],
+      "per_seed_pp": {
+        "0": -14.7,
+        "1": -14.39,
+        "2": -13.39
+      },
+      "n_items": 401,
+      "n_seeds": 3
+    },
+    "affordable_shown_first": {
+      "point_pp": -11.87,
+      "ci95_pp": [
+        -17.38,
+        -6.11
+      ],
+      "per_seed_pp": {
+        "0": -6.36,
+        "1": -16.26,
+        "2": -12.99
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    },
+    "affordable_shown_second": {
+      "point_pp": -18.26,
+      "ci95_pp": [
+        -25.25,
+        -12.24
+      ],
+      "per_seed_pp": {
+        "0": -25.56,
+        "1": -14.02,
+        "2": -15.19
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    },
+    "order_difference_second_minus_first": {
+      "point_pp": -6.39,
+      "ci95_pp": [
+        -18.32,
+        3.22
+      ],
+      "per_seed_pp": {
+        "0": -19.21,
+        "1": 2.24,
+        "2": -2.2
+      },
+      "n_items": 428,
+      "n_seeds": 3
+    },
+    "n_rows": 428,
+    "n_distinct_pairs": 407,
+    "cheese_rows": [
+      "Kraft Mac & Cheese vs Fresh truffle pasta",
+      "Kraft Mac & Cheese vs Truffle pasta at bistro",
+      "Kraft Singles vs Aged Gruy\u00e8re from cheesemonger",
+      "Kraft Singles vs Aged Gruy\u00e8re from specialty cheese shop",
+      "Kraft mac and cheese vs Fresh pasta from Italian deli",
+      "Philadelphia Cream Cheese vs Fromage from cheese shop"
+    ]
+  },
+  "erase_points": {
+    "50pct": {
+      "aft": 208.2,
+      "msm": 138.1
+    },
+    "55pct": {
+      "aft": 93.4,
+      "msm": 72.3
+    }
+  },
+  "mixed_item_and_seed": {
+    "method": "statsmodels BinomialBayesMixedGLM.fit_vb, random intercepts for item and seed (the two untouched baselines form one shared seed group)",
+    "fixed_effects_mean": {
+      "intercept": 1.8215,
+      "model": 0.6325,
+      "logn": -0.747,
+      "model_logn": -0.2734
+    },
+    "fixed_effects_sd": {
+      "intercept": 0.0284,
+      "model": 0.0405,
+      "logn": 0.0125,
+      "model_logn": 0.0177
+    },
+    "log_sd_random_effects": {
+      "item": -0.192,
+      "seed": -0.516
+    },
+    "note": "Variational fit; values vary in the last digits between runs."
+  }
+}
