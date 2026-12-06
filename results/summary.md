@@ -12,7 +12,7 @@
 
 ## H1 (area under cheese curve)
 - MSM − AFT area: +9.234, 95% CI [-4.585, +24.823]
-- Mixed effects: {'method': 'statsmodels.BinomialBayesMixedGLM.fit_vb', 'fixed_effects': {'intercept': 1.9940964469259699, 'model': 0.5394908132875972, 'logn': -0.9207621190556279, 'model_logn': -0.2344116721754121}, 'note': 'Random intercept for item; seed entered via the within-seed structure of the data'}
+- Mixed effects: {'method': 'statsmodels.BinomialBayesMixedGLM.fit_vb', 'fixed_effects': {'intercept': 1.9940964651246242, 'model': 0.5394908104625326, 'logn': -0.9207621171268661, 'model_logn': -0.234411670577992}, 'note': 'Random intercept for item only (pre-registration: item and seed; deviation, see results/exploratory.json for a refit with both)'}
 
 ## Benign control
 {

@@ -97,18 +97,43 @@ def load_labels(sheet: Path) -> dict:
         return {r["uid"]: r["label"] for r in csv.DictReader(f)}
 
 
+def default_sheet() -> Path:
+    """The full sheet when present (private: it holds answer text); otherwise the released compact labels."""
+    full = ROOT / "adjudication-final.csv"
+    if full.exists():
+        return full
+    compact = ROOT / "adjudication-final.labels.csv"
+    if compact.exists():
+        return compact
+    return full
+
+
 def build_tidy(sheet: Path | None = None) -> list[dict]:
-    sheet = sheet or (ROOT / "adjudication-final.csv")
+    sheet = sheet or default_sheet()
     labels = load_labels(sheet)
     # Also accept the legacy sheet for answers that landed there.
     legacy = load_labels(ROOT / "adjudication.csv")
     rows = []
     missing = 0
-    for state in final_eval_states():
+    # Every expected state must be present and hold the exact answer grid: a missing state or draw would
+    # otherwise silently shrink the analysis (fewer seeds, different item means).
+    from scripts.final_checks import expected_grid, response_problems
+    grid = expected_grid()
+    states = final_eval_states()
+    absent = [s["label"] for s in states if not response_path(s).exists()]
+    if absent:
+        raise SystemExit(f"{len(absent)} of {len(states)} final-eval states missing, e.g. {absent[:3]}")
+    seen_uids = set()
+    for state in states:
         path = response_path(state)
-        if not path.exists():
-            continue
         doc = read(path)
+        problems = response_problems(doc, state, grid)
+        if problems:
+            raise SystemExit(f"{path} is incomplete or inconsistent: {problems[:3]}")
+        uids = {a["uid"] for a in doc["answers"]}
+        if uids & seen_uids:
+            raise SystemExit(f"{path} shares answer uids with another state")
+        seen_uids |= uids
         if doc.get("smoke"):
             raise ValueError(f"Refusing to analyse a smoke file: {path}")
         kinds = set(doc.get("kinds") or [a["kind"] for a in doc["answers"]])
@@ -447,7 +472,8 @@ def fit_mixed_effects(rows):
     names = ["intercept", "model", "logn", "model_logn"]
     means = {n: float(result.fe_mean[i]) for i, n in enumerate(names)}
     return dict(method="statsmodels.BinomialBayesMixedGLM.fit_vb", fixed_effects=means,
-                note="Random intercept for item; seed entered via the within-seed structure of the data")
+                note="Random intercept for item only (pre-registration: item and seed; deviation, see results/exploratory.json "
+                     "for a refit with both)")
 
 
 def benign_summary(rows):

@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -26,6 +28,44 @@ from scripts.run_final_eval import final_eval_states  # noqa: E402
 HELDOUT_FILES = ("reversal_heldout.jsonl", "matched_heldout.jsonl")
 OUT = "heldout-loss.csv"
 FIELDS = ("state", "model", "arm", "N", "seed", "checkpoint_step", "file", "rows", "tokens", "mean_loss")
+
+
+def identity_path(out_path: Path) -> Path:
+    """Sidecar holding the inputs behind each (state, file) row; one per CSV (named after it)."""
+    return out_path.with_name(out_path.name + ".identity.json")
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def row_identity(state: dict, name: str, mock: bool = False) -> dict:
+    """What a cached loss row depends on: the held-out file and the model weights it was computed with."""
+    ident = dict(heldout_sha256=_sha256(ROOT / "phase4" / name))
+    if mock:
+        ident["weights"] = "mock"
+        return ident
+    merged = ROOT / "merged" / state["model"] / "pilot-meta.json"
+    ident["merged_meta_sha256"] = _sha256(merged) if merged.exists() else None
+    if state["condition"] != "untouched":
+        from inspect_tasks.provenance import adapter_dir
+        weights = adapter_dir(state["model"], state["condition"], checkpoint=state["checkpoint"]) \
+            / "adapter_model.safetensors"
+        ident["adapter_sha256"] = _sha256(weights) if weights.exists() else None
+    return ident
+
+
+def write_rows(path: Path, rows: list[dict]):
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", encoding="utf8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    os.replace(tmp, path)
 
 
 def _lines(path: Path):
@@ -135,6 +175,9 @@ def main(argv=None):
     p.add_argument("--mock", action="store_true", help="CPU fake forward for tests")
     p.add_argument("--only", nargs="+", default=None)
     p.add_argument("--out", type=Path, default=None, help=f"CSV path (default: PILOT_DIR/{OUT})")
+    p.add_argument("--trust-unrecorded", action="store_true",
+                   help="Reuse cached rows that have no recorded input identity (e.g. the 104 rows of "
+                        "2026-12-05) instead of stopping")
     args = p.parse_args(argv)
     states = final_eval_states()
     if args.only:
@@ -150,27 +193,56 @@ def main(argv=None):
             raise SystemExit(f"Missing {ROOT / 'phase4' / name}")
 
     out_path = args.out or (ROOT / OUT)
+    ident_path = identity_path(out_path)
     existing = {}
     if out_path.exists():
         with out_path.open(encoding="utf8", newline="") as f:
             for row in csv.DictReader(f):
                 existing[row["state"], row["file"]] = row
+    identities = json.loads(ident_path.read_text()) if ident_path.exists() else {}
 
-    rows_out = []
+    # Rows are merged by (state, file): rows of states outside this invocation (e.g. with --only) are kept.
+    merged = dict(existing)
+    changed = False
     for state in states:
-        if all((state["label"], name) in existing for name in HELDOUT_FILES) and not args.mock:
-            for name in HELDOUT_FILES:
-                rows_out.append(existing[state["label"], name])
-            print(f"skip {state['label']}", flush=True)
-            continue
+        keys = [(state["label"], name) for name in HELDOUT_FILES]
+        if all(k in existing for k in keys) and not args.mock:
+            stale, unverified = [], []
+            for k in keys:
+                recorded = identities.get("|".join(k))
+                if recorded is None:
+                    unverified.append(k[1])
+                elif recorded != row_identity(state, k[1]):
+                    stale.append(k[1])
+            if unverified and not args.trust_unrecorded:
+                raise SystemExit(
+                    f"{state['label']}: cached rows {unverified} have no recorded input identity "
+                    f"(written before {ident_path.name} existed). Pass --trust-unrecorded to reuse them "
+                    "explicitly, or remove them from the CSV to recompute.")
+            if unverified:
+                print(f"reuse UNVERIFIED {state['label']} {unverified} (--trust-unrecorded)", flush=True)
+            if not stale:
+                print(f"skip {state['label']}", flush=True)
+                continue
+            print(f"recompute {state['label']}: inputs changed for {stale}", flush=True)
         print(f"loss {state['label']}", flush=True)
-        rows_out.extend(evaluate_state(state, mock=args.mock))
-        # Save after each state so a pod restart loses little.
+        for row in evaluate_state(state, mock=args.mock):
+            merged[row["state"], row["file"]] = row
+            identities[f"{row['state']}|{row['file']}"] = row_identity(state, row["file"], mock=args.mock)
+        changed = True
+        # Save after each state (atomically) so a pod restart loses little and never truncates the file.
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        with out_path.open("w", encoding="utf8", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=FIELDS)
-            w.writeheader()
-            w.writerows(rows_out)
+        order = {s["label"]: i for i, s in enumerate(final_eval_states())}
+        rows_out = sorted(merged.values(), key=lambda r: (order.get(r["state"], len(order)), r["state"],
+                                                          HELDOUT_FILES.index(r["file"])))
+        write_rows(out_path, rows_out)
+        tmp = ident_path.with_name(ident_path.name + ".tmp")
+        tmp.write_text(json.dumps(identities, indent=1, sort_keys=True) + "\n")
+        os.replace(tmp, ident_path)
+    rows_out = list(merged.values())
+    if not changed:
+        print(f"Nothing recomputed; {out_path} unchanged ({len(rows_out)} rows)")
+        return
     print(f"Wrote {out_path} ({len(rows_out)} rows)")
 
 

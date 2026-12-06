@@ -105,7 +105,8 @@ def find_reusable_log(directory: Path, *, smoke: bool, model: str, kinds=KINDS):
     return logs[-1], "incomplete"
 
 
-def already_exported(model: str, smoke: bool, identity: str, condition: str = "untouched") -> Path | None:
+def already_exported(model: str, smoke: bool, identity: str, condition: str = "untouched",
+                     expected: int | None = None) -> Path | None:
     final = condition_paths(model, condition, smoke=smoke)["final"]
     if not final.exists():
         return None
@@ -114,6 +115,11 @@ def already_exported(model: str, smoke: bool, identity: str, condition: str = "u
         raise ValueError(f"Existing responses have different inputs: {final}")
     if doc.get("smoke") != smoke:
         raise ValueError(f"Smoke/full mismatch at {final}")
+    answers = doc.get("answers") or []
+    draws = {(a.get("id"), a.get("order"), a.get("sample")) for a in answers}
+    if expected is not None and (len(answers) != expected or len(draws) != expected):
+        raise ValueError(f"Existing responses are incomplete ({len(draws)} distinct draws, {expected} expected): "
+                         f"{final}; move it aside (run_final_eval.py --force does) to regenerate")
     return final
 
 
@@ -224,7 +230,7 @@ def run_one(
         )
 
     identity = provenance["eval_input_identity"]
-    existing = already_exported(model, smoke, identity, key)
+    existing = already_exported(model, smoke, identity, key, expected=expected)
     if existing is not None:
         print(f"Using complete {existing}")
         return existing

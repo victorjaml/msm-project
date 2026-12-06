@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evaluate every held-out final-eval state, one process per state (vLLM must not be shared).
 
-Resumable: skips a state whose response file is complete with the current identity.
+Resumable: a state whose response file already exists is checked (exact answer grid here, input identity in\nrun_eval.py) and reused only if both match.
 Logs under $LOG_DIR (default /workspace/logs) as final-eval-<label>.log.
 
   python3 scripts/run_final_eval.py                  # all 52 states
@@ -116,11 +116,28 @@ def main(argv=None):
         print(f"{len(states)} states")
         return
     failed = []
+    grid = None
     for state in states:
         path = response_path(state, smoke=args.smoke)
-        if path.exists() and not args.force:
-            print(f"skip complete {path}", flush=True)
-            continue
+        if path.exists() and args.force:
+            # --force must regenerate: move the old file aside, or run_eval.py would reuse it on a matching
+            # input identity even if it is missing draws.
+            import datetime
+            stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            aside = path.with_name(f"{path.stem}.replaced-{stamp}{path.suffix}")
+            path.rename(aside)
+            print(f"--force: moved {path.name} aside to {aside.name}", flush=True)
+        elif path.exists() and not args.smoke:
+            # Never skip on existence alone: the file must hold the exact expected grid for this state.
+            # It is then still passed to run_eval.py, which verifies the input identity before reusing it
+            # ("Using complete …") and fails on a mismatch.
+            from scripts.final_checks import check_file, expected_grid
+            grid = grid or expected_grid()
+            problems = check_file(path, state, grid, allow_mock=args.mock)
+            if problems:
+                failed.append((state["label"], "invalid existing file"))
+                print(f"INVALID {path}: {problems[:3]} (inspect it; --force regenerates)", flush=True)
+                continue
         code = run_state(state, smoke=args.smoke, mock=args.mock, max_samples=args.max_samples)
         if code != 0:
             failed.append((state["label"], code))
