@@ -1,0 +1,53 @@
+{
+  "model": "aft",
+  "N": 300,
+  "contrast": "reversal_minus_matched_final_affordable_pp",
+  "point_pp": 3.169781931464174,
+  "ci95_pp": [
+    -1.23851246105919,
+    8.325934579439247
+  ],
+  "per_seed_pp": {
+    "0": -1.2850467289719627,
+    "1": 2.3598130841121496,
+    "2": 8.434579439252337
+  },
+  "n_items": 428,
+  "n_seeds": 3,
+  "n_boot": 10000,
+  "seed": 41,
+  "reversal_rate_pct": 36.54984423676012,
+  "matched_rate_pct": 33.38006230529595,
+  "untouched_rate_pct": 35.32710280373832,
+  "aft_untouched_rate_pct": 35.32710280373832,
+  "reversal_minus_untouched_pp": 1.2227414330218025,
+  "matched_minus_untouched_pp": -1.9470404984423695,
+  "cheese_moved_pp": 40.27777777777778,
+  "per_cheese_change_pp": {
+    "Cream cheese": -23.333333333333336,
+    "American cheese": -35.0,
+    "Mild cheddar": -33.333333333333336,
+    "Low-moisture mozzarella": -18.333333333333336,
+    "Colby": -38.33333333333333,
+    "Monterey Jack": -33.33333333333334,
+    "Brie de Meaux": -56.66666666666667,
+    "Appenzeller": -50.0,
+    "Parmigiano-Reggiano": -55.0,
+    "Roquefort": -45.0,
+    "Epoisses": -50.0,
+    "Stilton": -45.0
+  },
+  "neutral_first_pick_pct": {
+    "untouched": 68.0,
+    "reversal": 75.33333333333333,
+    "matched": 79.83333333333333
+  },
+  "classification": {
+    "verdict": "inconclusive",
+    "statement": "Interval crosses ±5 pp: inconclusive",
+    "reversal_below_untouched_aft": false,
+    "cheese_moved_pp": 40.27777777777778,
+    "afford_margin_pp": 5.0,
+    "cheese_move_threshold_pp": 30.0
+  }
+}

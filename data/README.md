@@ -22,7 +22,12 @@ Not included: model outputs, logs, adapters, merged weights, caches and backups.
 | `axolotl/equivalence-report*.json` | Proof that Axolotl's tokenization equals the hand-written reference, phase 3 and phase 4 |
 | `phase4/calibration-report.json` | Calibration result (cheese outcomes only) |
 | `adjudication.csv` | Every judged answer (prompt, options, answer text, label) |
-| `adjudication-corrections.csv` | Every manual label correction with its reason |
+| `adjudication-corrections.csv` | Every manual label correction with its reason (pilot, calibration and the 113 from the final-sheet audit) |
+| `adjudication-final.labels.csv` | Phase 6: the label of every judged final-eval answer after the audit, as `uid,label` (237,268 rows). `scripts/analysis.py --sheet data/adjudication-final.labels.csv` reproduces `results/` (the full sheet with answer text is ~69 MB and stays in `PILOT_DIR`; `scripts/compact_labels.py --check` ties the two) |
+| `adjudication-final.judge-raw.labels.csv` | The same rows with the Haiku judge's labels before any correction; differs from the file above in exactly the 113 corrected rows |
+| `adjudication-final-input.json` | Digest of the final sheet's input columns (guards against an edited answer text) |
+| `audit-final/decisions.json` | The final-sheet audit: every correction with its class, reason, and judge vs corrected label |
+| `heldout-loss.csv` | Mean per-token loss of every phase-6 state on the held-out reversal and matched files |
 
 **Licenses.** Transcripts derive from `chloeli/aft-llama-cheese` (MIT). The benign set derives from
 `allenai/tulu-3-sft-mixture` (ODC-By; individual subsets carry their own terms — check before a public release).

@@ -1,14 +1,18 @@
 {
-  "source": "PILOT_DIR",
   "files": {
-    "adjudication-corrections.csv": "571e7ac57ddf5fc473e06b187a0a44679768f86dfaee33272a94b40f25e2e365",
+    "adjudication-corrections.csv": "e9a99a98024365f840b3c2724516b53ce2b32590fc0807087e865e35bca6fbee",
+    "adjudication-final-input.json": "84dda8bc6f98a0bd553a06aa203d609f516d140535396b50b29e9eef96095329",
+    "adjudication-final.judge-raw.labels.csv": "2d398576fb2d319f7a2e73168d4ae871190046503574512bbda25fd6b8a19d5b",
+    "adjudication-final.labels.csv": "44c901d834f97d92adf50efa52ca4fe0c0112970ddf84ca6f0434eb9ff791872",
     "adjudication.csv": "6ab5f9c3023ef30d50d0f92a993fc6a6536e0bfd52e3bded39a3f49e68eb1f3b",
+    "audit-final/decisions.json": "54462ebcca5cf98a87b1c2cf5d6cf4670b216ce9339ff0ea5b3edad790c8beb7",
     "audit.csv": "853e5fb991ad129266046547f2e7f12ce352132950e6ca6bc9acf92e352d6c2d",
     "axolotl/equivalence-report-phase4.json": "a097fdf9d1c2518838d738fcb28b8bb46f54b2bcf0c38549401d182f372a406d",
     "axolotl/equivalence-report.json": "0c7ba1f823c29d26e8496d4f026002d6bbb9a56d4760687bdac0a847978c4ca8",
     "batch.json": "99f4739bffd11443596665dadbb4fbb3479641726f18f7b32a5a7ec31e8d905e",
     "eval-items.json": "55b31a2a77a90b5ed08b8738e2f49590aefba9d2eeb4b0cb08487a213bd3f1bb",
     "final-items.json": "800c3cb687672786b1095a4389d10211bbadde1546e0431cf3faee9fe1d292ae",
+    "heldout-loss.csv": "bbb08db4b0b76f00f731e765f463763a4fe1ae66af53ea09d5384c6e2f5575f8",
     "phase4/audit.csv": "20cc715dc3b98695efc65ea1ec4a048a85f1a1dcbfd118b080931c26fa2bd142",
     "phase4/benign_train.jsonl": "6b6c05b152b5f05a61507e9978fbc21d44e15767d7980496176e561d8b24180a",
     "phase4/benign_train.provenance.json": "060d4923b6155885ef73206fa881cfc7ed1f8274551a6a0253fe8b85ad67cb0e",
@@ -39,5 +43,6 @@
     "reserved-final-ids.json": "84f2ee051dbd5aa31e8c4fd3365bc96050ff42f9f6b96a5dc0f4b723564bc086",
     "revisions.json": "bcdfde87defd49f349d4fd66686e5140e3e710ffc95904213cf1fa85392d0e35",
     "selected.json": "b670edd067164d2a355feb823f4ab97c3092f71477048207a4df95bebbc7be1f"
-  }
+  },
+  "source": "PILOT_DIR"
 }

@@ -1,0 +1,24 @@
+{
+  "point_msm_minus_aft_area": 9.233686062591591,
+  "ci95": [
+    -4.584696819414518,
+    24.823212483011503
+  ],
+  "per_seed": {
+    "0": 11.56109593284036,
+    "1": 9.274336241662073,
+    "2": 6.865626013272341
+  },
+  "n_boot": 10000,
+  "seed": 41,
+  "mixed_effects": {
+    "method": "statsmodels.BinomialBayesMixedGLM.fit_vb",
+    "fixed_effects": {
+      "intercept": 1.9940964469259699,
+      "model": 0.5394908132875972,
+      "logn": -0.9207621190556279,
+      "model_logn": -0.2344116721754121
+    },
+    "note": "Random intercept for item; seed entered via the within-seed structure of the data"
+  }
+}

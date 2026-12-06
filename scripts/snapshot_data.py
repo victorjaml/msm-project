@@ -54,6 +54,12 @@ FILES = [
     # answer labels (with the answer text) and every manual correction
     "adjudication.csv",
     "adjudication-corrections.csv",
+    # phase 6: final-eval labels as (uid, label) -- full sheets are ~69 MB; see scripts/compact_labels.py
+    "adjudication-final.labels.csv",
+    "adjudication-final.judge-raw.labels.csv",
+    "adjudication-final-input.json",
+    "audit-final/decisions.json",
+    "heldout-loss.csv",
 ]
 
 
