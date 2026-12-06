@@ -122,10 +122,14 @@ class LabelWithClaudeTest(unittest.TestCase):
         missing = [u for u, lab in got.items() if not lab]
         self.assertIn("u050", missing)
         self.assertEqual(len(missing), 20)  # exactly the failed batch; all others written
+        meta = json.loads(Path(str(self.sheet) + ".meta.json").read_text())  # record written despite the failure
+        self.assertEqual((meta["labeled"], meta["failed_batches"], meta["models_used"]), (74, 1, ["claude-haiku-fake"]))
         self.assertEqual(self.backoffs(), [30, 60, 120, 240, 480])  # MAX_OTHER retries, doubling
         (self.d / "always_fail_uid").unlink()
         self.run_main()
         self.assertTrue(all(self.labels().values()))
+        runs = [json.loads(x) for x in Path(str(self.sheet) + ".meta.runs.jsonl").read_text().split("\n") if x]
+        self.assertEqual([(r["labeled"], r["failed_batches"]) for r in runs], [(74, 1), (20, 0)])
 
     def test_instructions_hash_unchanged(self):
         # The labeling prompt is pre-registered: the plumbing changes must not alter it.

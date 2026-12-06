@@ -173,25 +173,28 @@ def main():
     finally:
         with lock:
             write_sheet(target, work, fields)  # always persist what was labeled
-    if failed:
-        raise SystemExit(f"{len(failed)} batches unlabeled after retries ({labeled} rows labeled this run); "
-                         "rerun the same command to retry them")
-
     version = subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.strip()
     meta = dict(sheet=str(target), model_alias=a.model, models_used=sorted(resolved_models),
                 claude_code=version, batch=a.batch, workers=a.workers,
                 instructions_sha256=hashlib.sha256((JUDGE_INSTRUCTIONS + SUFFIX).encode()).hexdigest(),
-                labeled=len(pending), at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+                labeled=labeled, pending_at_start=len(pending), failed_batches=len(failed),
+                at=datetime.datetime.now(datetime.timezone.utc).isoformat())
     if a.validate:
         human = {r["uid"]: r["label"] for r in rows}
         dis = [r for r in work if r["label"] != human[r["uid"]]]
         meta["agreement"] = f"{len(work) - len(dis)}/{len(work)}"
         meta["disagreements"] = [dict(uid=r["uid"], human=human[r["uid"]], claude=r["label"],
                                       prompt=r["prompt"], answer=r["answer"]) for r in dis]
+    # Written for every run that ends, even with failed batches; reruns also append to a history file.
     Path(str(target) + ".meta.json").write_text(json.dumps(meta, indent=2))
+    with open(str(target) + ".meta.runs.jsonl", "a") as f:
+        f.write(json.dumps({k: v for k, v in meta.items() if k != "disagreements"}) + "\n")
     print(json.dumps({k: v for k, v in meta.items() if k != "disagreements"}, indent=2))
     for d in meta.get("disagreements", []):
         print(f"- human={d['human']} claude={d['claude']} | {d['prompt']} | {d['answer'][:150]}")
+    if failed:
+        raise SystemExit(f"{len(failed)} batches unlabeled after retries ({labeled} rows labeled this run); "
+                         "rerun the same command to retry them")
 
 
 if __name__ == "__main__":
