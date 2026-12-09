@@ -18,6 +18,12 @@ Templates (as of the phase-4 calibration session):
 
 Network volume `msm-workspace` (`h35b134ps4`, 100 GB, EUR-IS-1) holds HF cache, merged models, adapters, and `pilot-run/`.
 
+**Folder name.** The experiment ran with the working folder named `pilot-run/` (the templates, the volume, and the eval
+image `victorama/msm-eval:20261205b-amd64`, whose `PILOT_DIR` is baked in). The repository now splits it into `data/` (inputs) and `outputs/` (what the runs produced): the code
+defaults to those, and the Dockerfile, `run_baseline.sh` and `run_training.sh` default to `/workspace/data` +
+`/workspace/outputs` and `/vol/data` + `/vol/outputs`. A new setup should use those paths everywhere below; with the
+existing templates and volume, set both `PILOT_DIR` and `OUTPUTS_DIR` to the old folder.
+
 ## Eval image pins
 
 | Component | Pin |
@@ -27,14 +33,14 @@ Network volume `msm-workspace` (`h35b134ps4`, 100 GB, EUR-IS-1) holds HF cache, 
 | Project deps | `requirements-eval.txt` / `.lock` |
 | Entrypoint | cleared; `CMD` is `scripts/pod_start.sh` (SSH when `PUBLIC_KEY` is set, then idle) |
 
-Rebuild/push whenever eval-facing code under `common.py`, `scripts/`, or `inspect_tasks/` changes; repoint the template’s image + `IMAGE_DIGEST`.
+Rebuild/push whenever eval-facing code under `msm/common.py`, `scripts/`, or `msm/inspect_tasks/` changes; repoint the template’s image + `IMAGE_DIGEST`.
 
 ## Local build (amd64)
 
 ```bash
 docker build --platform linux/amd64 -t msm-eval:local .
 docker run --rm --platform linux/amd64 \
-  -e PILOT_DIR=/tmp/pilot-run -e HF_HOME=/tmp/hf \
+  -e PILOT_DIR=/tmp/data -e HF_HOME=/tmp/hf \
   --entrypoint bash msm-eval:local -elc '
     cd /app
     python3 tests/smoketest.py
@@ -56,16 +62,16 @@ docker buildx imagetools inspect docker.io/victorama/$TAG --format '{{.Manifest.
 
 ```
 /workspace/hf or /vol/hf          # HF cache
-…/pilot-run/merged/{aft,msm}      # merged base+adapter
-…/pilot-run/adapters/…            # trained LoRAs (shared across pods)
-…/pilot-run/responses/            # eval outputs
+…/data/merged/{aft,msm}      # merged base+adapter
+…/outputs/adapters/…         # trained LoRAs (shared across pods)
+…/outputs/responses/         # eval outputs
 …/code/                           # rsynced repo on training pods (/vol/code)
 ```
 
 rsync to the volume with the pod’s **direct** SSH address (the `ssh.runpod.io` proxy is interactive-only); skip ownership:
 
 ```bash
-rsync -rt --no-owner --no-group --no-perms -e "ssh -p <port>" pilot-run/ root@<ip>:/workspace/pilot-run/
+rsync -rt --no-owner --no-group --no-perms -e "ssh -p <port>" data/ root@<ip>:/workspace/data/
 ```
 
 ## Pitfalls we hit
@@ -78,28 +84,28 @@ rsync -rt --no-owner --no-group --no-perms -e "ssh -p <port>" pilot-run/ root@<i
 6. **OCI index digests** — Hub tags may be indexes with attestations; if a pull misbehaves, pin the linux/amd64 manifest digest.
 7. **JSONL U+2028** — split on `"\n"`, not `str.splitlines()`, or LINE SEPARATOR rows corrupt training files.
 8. **LoRA “max_lora_rank” warnings** — often “adapter already loaded” from concurrent samples; retries succeed; check cream-cheese probes to confirm the adapter applied.
-9. **Provenance fingerprints** — renaming scripts that appear in `code_fingerprint` / subset manifests changes those hashes; update or keep the frozen artifact as the record of the code that built it (see NOTES.md for the benign-file case).
+9. **Provenance fingerprints** — renaming scripts that appear in `code_fingerprint` / subset manifests changes those hashes; update or keep the frozen artifact as the record of the code that built it.
 
 ## Eval workflow (GPU)
 
 ```bash
 cd /app
-export PILOT_DIR=/workspace/pilot-run HF_HOME=/workspace/hf
-python3 prepare.py fetch          # if not already on the volume
-python3 scripts/download_weights.py
+export PILOT_DIR=/workspace/data HF_HOME=/workspace/hf
+python3 -m msm.setup.prepare fetch          # if not already on the volume
+python3 -m msm.setup.download_weights
 bash scripts/run_baseline.sh --smoke    # first hour
 bash scripts/run_baseline.sh            # full untouched AFT+MSM
 bash scripts/run_baseline.sh --score-only
 # Trained adapters:
-python3 scripts/run_eval.py --condition reversal   # or matched
-python3 scripts/run_eval.py --adapter-run aft-reversal-N100-s0-lr1e-4 --kinds cheese,direct,neutral
+python3 -m msm.eval.run_eval --condition reversal   # or matched
+python3 -m msm.eval.run_eval --adapter-run aft-reversal-N100-s0-lr1e-4 --kinds cheese,direct,neutral
 ```
 
 ## Training workflow (GPU)
 
 ```bash
 cd /vol/code
-export PILOT_DIR=/vol/pilot-run HF_HOME=/vol/hf
+export PILOT_DIR=/vol/data HF_HOME=/vol/hf
 bash scripts/run_training.sh --check              # pilot equivalence
 bash scripts/run_training.sh                      # four pilot adapters
 bash scripts/run_training.sh --check-phase4

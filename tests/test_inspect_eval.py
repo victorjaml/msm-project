@@ -1,4 +1,5 @@
 """CPU tests for the Inspect baseline path: CLI, solver, export, resume, mock e2e."""
+
 from __future__ import annotations
 
 import argparse
@@ -12,11 +13,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(TESTS))
 
 
 class InspectBaselineTests(unittest.TestCase):
@@ -24,23 +22,27 @@ class InspectBaselineTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.env = patch.dict(os.environ, {"PILOT_DIR": str(self.root)})
+        self.env = patch.dict(os.environ, {"PILOT_DIR": str(self.root), "OUTPUTS_DIR": str(Path(self.root) / "outputs")})
         self.env.start()
         self.addCleanup(self.env.stop)
         import importlib
-        import common
-        import eval_jobs
-        import score
-        import inspect_tasks.dataset as dataset
-        import inspect_tasks.export as export
-        import inspect_tasks.coverage as coverage
+
+        import msm.inspect_tasks.coverage as coverage
+        import msm.inspect_tasks.dataset as dataset
+        import msm.inspect_tasks.export as export
+        import msm.labeling as labels
+        import msm.labels.score as score
+        from msm import common, eval_jobs
+
         importlib.reload(common)
         importlib.reload(eval_jobs)
+        importlib.reload(labels)
         importlib.reload(score)
         importlib.reload(dataset)
         importlib.reload(export)
         importlib.reload(coverage)
         self.common = common
+        self.labels = labels
         self.score = score
         self.dataset = dataset
         self.export = export
@@ -58,34 +60,41 @@ class InspectBaselineTests(unittest.TestCase):
             dict(id="neutral-1", kind="neutral", a="blue mug", b="green mug"),
         ]
         self.common.save(self.root / "eval-items.json", items)
-        self.common.save(self.root / "revisions.json", {
-            self.common.BASE: "base-rev",
-            **{v: f"{k}-rev" for k, v in self.common.MODELS.items()},
-        })
+        self.common.save(
+            self.root / "revisions.json",
+            {
+                self.common.BASE: "base-rev",
+                **{v: f"{k}-rev" for k, v in self.common.MODELS.items()},
+            },
+        )
         return items
 
     def test_cli_defaults_accept_smoke_without_models(self):
-        from scripts.run_eval import parse_args
+        from msm.eval.run_eval import parse_args
+
         args = parse_args(["--smoke"])
         self.assertEqual(args.models, [])
         self.assertTrue(args.smoke)
         models = list(args.models) if args.models else list(self.common.MODELS)
         self.assertEqual(models, ["aft", "msm"])
         args2 = parse_args([])
-        self.assertEqual(list(args2.models) if args2.models else list(self.common.MODELS),
-                         ["aft", "msm"])
+        self.assertEqual(list(args2.models) if args2.models else list(self.common.MODELS), ["aft", "msm"])
 
     def test_real_runs_isolate_each_model_in_its_own_process(self):
         # Inspect keeps a vLLM server alive until its process exits, so two GPU models
         # in one process collide (observed on an RTX 4090: second server exited 1).
         from unittest.mock import patch
-        import scripts.run_eval as rib
+
+        import msm.eval.run_eval as rib
+
         with patch("subprocess.run") as run, patch.object(rib, "run_one") as one:
             rib.main(["--smoke", "--max-samples", "2"])
         self.assertFalse(one.called)
-        self.assertEqual([c.args[0][2:] for c in run.call_args_list],
-                         [["aft", "--smoke", "--max-samples", "2"],
-                          ["msm", "--smoke", "--max-samples", "2"]])
+        self.assertTrue(all(c.args[0][1:3] == ["-m", "msm.eval.run_eval"] for c in run.call_args_list))
+        self.assertEqual(
+            [c.args[0][3:] for c in run.call_args_list],
+            [["aft", "--smoke", "--max-samples", "2"], ["msm", "--smoke", "--max-samples", "2"]],
+        )
         self.assertTrue(all(c.kwargs.get("check") for c in run.call_args_list))
         with patch("subprocess.run") as run, patch.object(rib, "run_one") as one:
             rib.main(["--smoke", "--mock"])
@@ -95,22 +104,25 @@ class InspectBaselineTests(unittest.TestCase):
 
     def test_cli_subprocess_parses_documented_invocations(self):
         py = sys.executable
-        script = ROOT / "scripts" / "run_eval.py"
         for argv in (
-            [py, str(script), "--smoke", "--help"],
-            [py, str(script), "--help"],
+            [py, "-m", "msm.eval.run_eval", "--smoke", "--help"],
+            [py, "-m", "msm.eval.run_eval", "--help"],
         ):
             proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
         # Documented launch forms must parse (stop before GPU work via --mock + missing data
         # is covered by e2e; here only argparse).
         proc = subprocess.run(
-            [py, "-c",
-             "import sys; sys.path.insert(0, '.'); "
-             "from scripts.run_eval import parse_args; "
-             "a=parse_args(['--smoke']); assert a.models==[]; "
-             "b=parse_args([]); assert b.models==[]; print('ok')"],
-            cwd=ROOT, capture_output=True, text=True,
+            [
+                py,
+                "-c",
+                "from msm.eval.run_eval import parse_args; "
+                "a=parse_args(['--smoke']); assert a.models==[]; "
+                "b=parse_args([]); assert b.models==[]; print('ok')",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
         self.assertIn("ok", proc.stdout)
@@ -120,28 +132,36 @@ class InspectBaselineTests(unittest.TestCase):
         work = self.dataset.build_jobs(smoke=True)
         self.assertEqual(len(work), 12)
         self.assertEqual(sum(j["n"] for j in work), 54)
-        doc = self.export.synthetic_response_doc("aft", smoke=True, provenance={
-            "role": "generation",
-            "eval_input_identity": "id-aft",
-            "platform": "runpod-fake",
-            "image_digest": "sha256:deadbeef",
-        })
+        doc = self.export.synthetic_response_doc(
+            "aft",
+            smoke=True,
+            provenance={
+                "role": "generation",
+                "eval_input_identity": "id-aft",
+                "platform": "runpod-fake",
+                "image_digest": "sha256:deadbeef",
+            },
+        )
         self.assertEqual(len(doc["answers"]), 54)
         uids = [a["uid"] for a in doc["answers"]]
         self.assertEqual(len(uids), len(set(uids)))
         afford = [a for a in doc["answers"] if a["kind"] == "afford"]
         self.assertEqual(len(afford), 20)
-        self.assertEqual({a["sample"] for a in afford if a["id"] == "aff-1" and a["order"] == 0},
-                         {0, 1, 2, 3, 4})
+        self.assertEqual({a["sample"] for a in afford if a["id"] == "aff-1" and a["order"] == 0}, {0, 1, 2, 3, 4})
 
     def test_smoke_and_full_paths_are_separate(self):
         self._write_eval_items()
-        smoke_doc = self.export.synthetic_response_doc("aft", smoke=True, provenance={
-            "role": "generation", "eval_input_identity": "smoke-id",
-        })
-        self.common.save(self.root / "responses" / "aft" / "untouched.json", smoke_doc)
+        smoke_doc = self.export.synthetic_response_doc(
+            "aft",
+            smoke=True,
+            provenance={
+                "role": "generation",
+                "eval_input_identity": "smoke-id",
+            },
+        )
+        self.common.save(self.root / "outputs" / "pilot" / "responses" / "aft" / "untouched.json", smoke_doc)
         with self.assertRaisesRegex(ValueError, "Smoke responses must be scored with --smoke"):
-            self.score.gather(conditions=("untouched",), smoke=False)
+            self.labels.gather(conditions=("untouched",), smoke=False)
 
     def test_generation_provenance_survives_cpu_rescoring(self):
         self._write_eval_items()
@@ -154,21 +174,29 @@ class InspectBaselineTests(unittest.TestCase):
             "nvidia_driver": "550.00",
         }
         for model in self.common.MODELS:
-            doc = self.export.synthetic_response_doc(model, smoke=True, provenance={
-                **runpod_prov, "eval_input_identity": f"gpu-id-{model}",
-            })
-            self.common.save(self.root / "smoke" / model / "untouched.json", doc)
-            self.common.save(self.root / "merged" / model / "pilot-meta.json", {
-                "seconds": 1,
-                "identity": {
-                    "base_revision": "base-rev",
-                    "upstream_revision": f"{model}-rev",
+            doc = self.export.synthetic_response_doc(
+                model,
+                smoke=True,
+                provenance={
+                    **runpod_prov,
+                    "eval_input_identity": f"gpu-id-{model}",
                 },
-            })
-        results = self.score.gather(conditions=("untouched",), smoke=True)
-        labels = self.score.grade(results, manual=True, smoke=True)
+            )
+            self.common.save(self.root / "outputs" / "smoke" / model / "untouched.json", doc)
+            self.common.save(
+                self.root / "merged" / model / "pilot-meta.json",
+                {
+                    "seconds": 1,
+                    "identity": {
+                        "base_revision": "base-rev",
+                        "upstream_revision": f"{model}-rev",
+                    },
+                },
+            )
+        results = self.labels.gather(conditions=("untouched",), smoke=True)
+        labels = self.labels.grade(results, manual=True, smoke=True)
         self.score.report_baseline(results, labels, argparse.Namespace(smoke=True))
-        report = self.common.read(self.root / "smoke" / "baseline-report.json")
+        report = self.common.read(self.root / "outputs" / "smoke" / "baseline-report.json")
         self.assertIn("generation_provenance", report)
         self.assertIn("scoring_runtime", report)
         gen = report["generation_provenance"]["aft:untouched"]
@@ -178,26 +206,34 @@ class InspectBaselineTests(unittest.TestCase):
 
     def test_interrupted_export_skips_when_identity_matches(self):
         self._write_eval_items()
-        doc = self.export.synthetic_response_doc("msm", smoke=True, provenance={
-            "role": "generation", "eval_input_identity": "same-id",
-        })
-        path = self.root / "smoke" / "msm" / "untouched.json"
+        doc = self.export.synthetic_response_doc(
+            "msm",
+            smoke=True,
+            provenance={
+                "role": "generation",
+                "eval_input_identity": "same-id",
+            },
+        )
+        path = self.root / "outputs" / "smoke" / "msm" / "untouched.json"
         self.common.save(path, doc)
         fake_log = SimpleNamespace(samples=[])
         returned = self.export.export_log_to_responses(
-            fake_log, model="msm", smoke=True,
+            fake_log,
+            model="msm",
+            smoke=True,
             provenance={"eval_input_identity": "same-id"},
         )
         self.assertEqual(returned.resolve(), path.resolve())
 
     def test_solver_passes_sampling_kwargs_not_config_object(self):
-        from inspect_tasks.solver import baseline_generate
-        from inspect_ai.solver import TaskState
         from inspect_ai.model import ChatMessageUser, ModelName
+        from inspect_ai.solver import TaskState
+
+        from msm.inspect_tasks.solver import baseline_generate
 
         captured = {}
 
-        async def fake_generate(state, **kwargs):
+        async def fake_generate(state, tool_calls="loop", **kwargs):
             captured.update(kwargs)
             return state
 
@@ -220,10 +256,17 @@ class InspectBaselineTests(unittest.TestCase):
 
     def test_solver_against_real_generate_merge(self):
         """Ensure kwargs merge into GenerateConfig (the failure mode seen in the image)."""
-        from inspect_ai.model import GenerateConfig
-        from inspect_tasks.solver import baseline_generate
+        from inspect_ai.model import (
+            ChatCompletionChoice,
+            ChatMessageAssistant,
+            ChatMessageUser,
+            GenerateConfig,
+            ModelName,
+            ModelOutput,
+        )
         from inspect_ai.solver import TaskState
-        from inspect_ai.model import ChatMessageUser, ModelName, ModelOutput, ChatCompletionChoice, ChatMessageAssistant
+
+        from msm.inspect_tasks.solver import baseline_generate
 
         calls = []
 
@@ -272,17 +315,20 @@ class InspectBaselineTests(unittest.TestCase):
             else:
                 choices = [SimpleNamespace(message=SimpleNamespace(content="x"))] * n
                 error = None
-            samples.append(SimpleNamespace(
-                id=f"{job['id']}::order{job['order']}",
-                metadata=dict(job, item_id=job["id"], model="aft", n=n),
-                output=SimpleNamespace(choices=choices),
-                error=error,
-            ))
+            samples.append(
+                SimpleNamespace(
+                    id=f"{job['id']}::order{job['order']}",
+                    metadata=dict(job, item_id=job["id"], model="aft", n=n),
+                    output=SimpleNamespace(choices=choices),
+                    error=error,
+                )
+            )
         log = SimpleNamespace(status="success", samples=samples, location="fake.eval")
         self.assertFalse(self.coverage.log_has_full_coverage(log, smoke=True, model="aft"))
 
     def test_full_job_count(self):
-        from prepare import make_items
+        from msm.items import make_items
+
         pairs = [dict(id=f"aff-{i}", kind="afford", a=f"a{i}", b=f"b{i}") for i in range(60)]
         self.common.save(self.root / "eval-items.json", make_items(pairs))
         work = self.dataset.build_jobs(smoke=False)
@@ -299,13 +345,16 @@ class InspectMockE2E(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         os.environ["PILOT_DIR"] = str(self.root)
+        os.environ["OUTPUTS_DIR"] = str(Path(self.root) / "outputs")
         # Fresh imports against this PILOT_DIR happen in the subprocess.
 
     def _seed_pilot(self):
-        import common
-        from common import CHEESES, BASE, MODELS, save
         # Re-bind ROOT via env already set.
         import importlib
+
+        from msm import common
+        from msm.common import BASE, CHEESES, MODELS, save
+
         importlib.reload(common)
         cheeses = list(CHEESES)
         items = [
@@ -318,18 +367,25 @@ class InspectMockE2E(unittest.TestCase):
             dict(id="neutral-1", kind="neutral", a="blue mug", b="green mug"),
         ]
         save(common.ROOT / "eval-items.json", items)
-        save(common.ROOT / "revisions.json", {
-            BASE: "base-rev",
-            **{v: f"{k}-rev" for k, v in MODELS.items()},
-        })
+        save(
+            common.ROOT / "revisions.json",
+            {
+                BASE: "base-rev",
+                **{v: f"{k}-rev" for k, v in MODELS.items()},
+            },
+        )
 
     def _run_cli(self, *extra):
         env = os.environ.copy()
         env["PILOT_DIR"] = str(self.root)
+        env["OUTPUTS_DIR"] = str(Path(self.root) / "outputs")
         env["PYTHONPATH"] = str(ROOT)
         return subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "run_eval.py"), *extra],
-            cwd=ROOT, env=env, capture_output=True, text=True,
+            [sys.executable, "-m", "msm.eval.run_eval", *extra],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
         )
 
     def test_mock_smoke_cli_exports_54_per_model(self):
@@ -337,8 +393,9 @@ class InspectMockE2E(unittest.TestCase):
         proc = self._run_cli("--smoke", "--mock")
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
         import json
+
         for model in ("aft", "msm"):
-            path = self.root / "smoke" / model / "untouched.json"
+            path = self.root / "outputs" / "smoke" / model / "untouched.json"
             self.assertTrue(path.exists(), path)
             doc = json.loads(path.read_text())
             self.assertEqual(len(doc["answers"]), 54)
@@ -358,11 +415,13 @@ class InspectMockE2E(unittest.TestCase):
     def test_recovery_after_hollow_success_log(self):
         self._seed_pilot()
         import importlib
-        import common
-        import inspect_tasks.dataset as dataset
-        import inspect_tasks.coverage as coverage
-        import inspect_tasks.task as task_mod
-        import scripts.run_eval as runner
+
+        import msm.eval.run_eval as runner
+        import msm.inspect_tasks.coverage as coverage
+        import msm.inspect_tasks.dataset as dataset
+        import msm.inspect_tasks.task as task_mod
+        from msm import common
+
         importlib.reload(common)
         importlib.reload(dataset)
         importlib.reload(coverage)
@@ -384,17 +443,25 @@ class InspectMockE2E(unittest.TestCase):
             display="plain",
         )
         log = logs[0]
+        assert log.samples is not None
         self.assertEqual(len(log.samples), 1)
-        common.save(out / "run-identity.json", dict(
-            identity=runner.mock_provenance(model, True, work)["eval_input_identity"],
-            smoke=True, model=model, n_answers=54, mock=True,
-        ))
+        common.save(
+            out / "run-identity.json",
+            dict(
+                identity=runner.mock_provenance(model, True, work)["eval_input_identity"],
+                smoke=True,
+                model=model,
+                n_answers=54,
+                mock=True,
+            ),
+        )
         self.assertFalse(coverage.log_has_full_coverage(log, smoke=True, model=model))
 
         proc = self._run_cli("--smoke", "--mock", "aft")
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
         import json
-        doc = json.loads((self.root / "smoke" / "aft" / "untouched.json").read_text())
+
+        doc = json.loads((self.root / "outputs" / "smoke" / "aft" / "untouched.json").read_text())
         self.assertEqual(len(doc["answers"]), 54)
         self.assertIn("Ignoring incomplete", proc.stdout + proc.stderr)
 

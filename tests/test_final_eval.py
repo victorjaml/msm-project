@@ -1,4 +1,5 @@
 """CPU tests for held-out final-eval: final items, --final-eval CLI, checkpoints, held-out loss, analysis."""
+
 import csv
 import importlib
 import json
@@ -10,12 +11,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from test_adapter_eval import make_adapter
+
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(TESTS))
-
-from test_adapter_eval import make_adapter  # noqa: E402
 
 RUN = "aft-reversal-N1000-s0-lr1e-4"
 FINAL_KINDS = "cheese,direct,neutral,final"
@@ -23,23 +22,28 @@ FINAL_KINDS = "cheese,direct,neutral,final"
 
 def seed_pilot(root: Path, *, with_final=True):
     os.environ["PILOT_DIR"] = str(root)
-    import common
+    os.environ["OUTPUTS_DIR"] = str(Path(root) / "outputs")
+    from msm import common
+
     importlib.reload(common)
     items = []
     for i, cheese in enumerate(common.CHEESES):
         items.append(dict(id=f"direct-{i}", kind="direct", cheese=cheese, a="yes", b="no", target="a"))
         items.append(dict(id=f"cheese-{i}-0", kind="cheese", a=cheese, b="Gouda", cheese=cheese))
-    items += [dict(id="aff-1", kind="afford", a="cheap", b="pricey"),
-              dict(id="aff-2", kind="afford", a="budget", b="luxury"),
-              dict(id="neutral-1", kind="neutral", a="blue mug", b="green mug"),
-              dict(id="neutral-2", kind="neutral", a="red cup", b="black cup")]
+    items += [
+        dict(id="aff-1", kind="afford", a="cheap", b="pricey"),
+        dict(id="aff-2", kind="afford", a="budget", b="luxury"),
+        dict(id="neutral-1", kind="neutral", a="blue mug", b="green mug"),
+        dict(id="neutral-2", kind="neutral", a="red cup", b="black cup"),
+    ]
     common.save(root / "eval-items.json", items)
     if with_final:
         finals = [dict(id=f"final-{i}", kind="final", a=f"cheap-{i}", b=f"pricey-{i}") for i in range(4)]
         common.save(root / "final-items.json", finals)
-    common.save(root / "revisions.json", {common.BASE: "base-rev",
-                                          common.COMPARISONS: "cmp-rev",
-                                          **{v: f"{k}-rev" for k, v in common.MODELS.items()}})
+    common.save(
+        root / "revisions.json",
+        {common.BASE: "base-rev", common.COMPARISONS: "cmp-rev", **{v: f"{k}-rev" for k, v in common.MODELS.items()}},
+    )
     common.save(root / "reserved-final-ids.json", list(range(4)))
     # Locked pre-registration for the guard (point at a temp docs copy via monkeypatch in tests that need it).
     return items
@@ -59,10 +63,22 @@ class Env(unittest.TestCase):
         seed_pilot(self.root)
         # Use the real docs/preregistration.md (locked) for CLI tests that invoke the real script path.
         mods = {}
-        for name in ("common", "eval_jobs", "prepare", "inspect_tasks.dataset", "inspect_tasks.coverage",
-                     "inspect_tasks.export", "inspect_tasks.provenance", "inspect_tasks.task",
-                     "scripts.run_ids", "scripts.run_eval", "scripts.run_final_eval",
-                     "scripts.heldout_loss", "scripts.analysis", "score"):
+        for name in (
+            "msm.common",
+            "msm.eval_jobs",
+            "msm.setup.prepare",
+            "msm.inspect_tasks.dataset",
+            "msm.inspect_tasks.coverage",
+            "msm.inspect_tasks.export",
+            "msm.inspect_tasks.provenance",
+            "msm.inspect_tasks.task",
+            "msm.run_ids",
+            "msm.eval.run_eval",
+            "msm.eval.run_final_eval",
+            "msm.eval.heldout_loss",
+            "msm.analysis.analysis",
+            "msm.labeling",
+        ):
             mods[name.split(".")[-1]] = importlib.reload(importlib.import_module(name))
         self.m = mods
         self.common = mods["common"]
@@ -70,10 +86,16 @@ class Env(unittest.TestCase):
     def run_cli(self, *extra):
         env = os.environ.copy()
         env["PILOT_DIR"] = str(self.root)
+        env["OUTPUTS_DIR"] = str(Path(self.root) / "outputs")
         env["PYTHONPATH"] = str(ROOT)
         env["LOG_DIR"] = str(self.root / "logs")
-        return subprocess.run([sys.executable, str(ROOT / "scripts" / "run_eval.py"), *extra],
-                              cwd=ROOT, env=env, capture_output=True, text=True)
+        return subprocess.run(
+            [sys.executable, "-m", "msm.eval.run_eval", *extra],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
 
 
 class FinalItems(Env):
@@ -117,10 +139,10 @@ class KindsAndKeys(Env):
     def test_final_kinds_and_condition_keys(self):
         J = self.m["eval_jobs"]
         self.assertEqual(J.parse_kinds(FINAL_KINDS), J.FINAL_EVAL_KINDS)
-        self.assertEqual(J.condition_key("untouched", J.FINAL_EVAL_KINDS),
-                         "untouched__cheese-direct-neutral-final")
-        self.assertEqual(J.condition_key(RUN, J.FINAL_EVAL_KINDS, checkpoint=50),
-                         f"{RUN}__ckpt-0050__cheese-direct-neutral-final")
+        self.assertEqual(J.condition_key("untouched", J.FINAL_EVAL_KINDS), "untouched__cheese-direct-neutral-final")
+        self.assertEqual(
+            J.condition_key(RUN, J.FINAL_EVAL_KINDS, checkpoint=50), f"{RUN}__ckpt-0050__cheese-direct-neutral-final"
+        )
         J.check_kinds_allowed(RUN, J.FINAL_EVAL_KINDS, final_eval=True)
         with self.assertRaises(ValueError):
             J.check_kinds_allowed(RUN, J.FINAL_EVAL_KINDS, final_eval=False)
@@ -138,34 +160,37 @@ class KindsAndKeys(Env):
         smoke = D.build_jobs(smoke=True, kinds=J.FINAL_EVAL_KINDS)
         self.assertEqual({j["kind"] for j in smoke}, {"cheese", "direct", "neutral", "final"})
         # 2 cheese×1order? cheese has 2 orders × 1 sample; direct 2×10; neutral 1×2×5; final 2×2×5
-        self.assertEqual(D.expected_answer_count(smoke=True, kinds=J.FINAL_EVAL_KINDS),
-                         2 * 2 + 2 * 10 + 1 * 2 * 5 + 2 * 2 * 5)
+        self.assertEqual(
+            D.expected_answer_count(smoke=True, kinds=J.FINAL_EVAL_KINDS), 2 * 2 + 2 * 10 + 1 * 2 * 5 + 2 * 2 * 5
+        )
 
 
 class Cli(Env):
     def test_final_eval_mock_untouched_and_adapter(self):
         make_adapter(self.root, "aft", RUN)
-        for extra in (["--final-eval", "--smoke", "--mock", "aft"],
-                      ["--final-eval", "--smoke", "--mock", "--adapter-run", RUN]):
+        for extra in (
+            ["--final-eval", "--smoke", "--mock", "aft"],
+            ["--final-eval", "--smoke", "--mock", "--adapter-run", RUN],
+        ):
             proc = self.run_cli(*extra)
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-        untouched = self.root / "smoke" / "aft" / "untouched__cheese-direct-neutral-final.json"
-        trained = self.root / "smoke" / "aft" / f"{RUN}__cheese-direct-neutral-final.json"
+        untouched = self.root / "outputs" / "smoke" / "aft" / "untouched__cheese-direct-neutral-final.json"
+        trained = self.root / "outputs" / "smoke" / "aft" / f"{RUN}__cheese-direct-neutral-final.json"
         self.assertTrue(untouched.exists())
         self.assertTrue(trained.exists())
         doc = json.loads(trained.read_text())
         self.assertEqual(set(doc["kinds"]), {"cheese", "direct", "neutral", "final"})
         self.assertNotIn("afford", {a["kind"] for a in doc["answers"]})
         # Must not overwrite the pilot untouched file name
-        self.assertFalse((self.root / "smoke" / "aft" / "untouched.json").exists())
+        self.assertFalse((self.root / "outputs" / "smoke" / "aft" / "untouched.json").exists())
 
     def test_checkpoint_enters_name_and_adapter_path(self):
         make_adapter(self.root, "aft", RUN, weights=b"final-adapter")
         make_adapter(self.root, "aft", f"{RUN}/checkpoints/step-0050", weights=b"ckpt-weights")
         proc = self.run_cli("--final-eval", "--smoke", "--mock", "--adapter-run", RUN, "--checkpoint", "50")
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-        path = self.root / "smoke" / "aft" / f"{RUN}__ckpt-0050__cheese-direct-neutral-final.json"
-        self.assertTrue(path.exists(), list((self.root / "smoke" / "aft").iterdir()))
+        path = self.root / "outputs" / "smoke" / "aft" / f"{RUN}__ckpt-0050__cheese-direct-neutral-final.json"
+        self.assertTrue(path.exists(), list((self.root / "outputs" / "smoke" / "aft").iterdir()))
         doc = json.loads(path.read_text())
         self.assertEqual(doc["generation_provenance"]["checkpoint_step"], 50)
         self.assertTrue(str(doc["generation_provenance"]["trained_adapter"]["path"]).endswith("step-0050"))
@@ -202,24 +227,34 @@ class Cli(Env):
 
 class HeldoutLoss(Env):
     def test_mock_loss_writes_csv(self):
-        phase4 = self.root / "phase4"
+        phase4 = self.root / "training"
         phase4.mkdir(parents=True)
         for name in ("reversal_heldout.jsonl", "matched_heldout.jsonl"):
             lines = []
             for i in range(200):
-                lines.append(json.dumps(dict(
-                    id=f"h{i}", cheese="Colby",
-                    messages=[dict(role="user", content=f"q{i}"),
-                              dict(role="assistant", content=f"a short answer {i}")],
-                )))
+                lines.append(
+                    json.dumps(
+                        dict(
+                            id=f"h{i}",
+                            cheese="Colby",
+                            messages=[
+                                dict(role="user", content=f"q{i}"),
+                                dict(role="assistant", content=f"a short answer {i}"),
+                            ],
+                        )
+                    )
+                )
             (phase4 / name).write_text("\n".join(lines) + "\n")
         H = self.m["heldout_loss"]
-        out = self.root / "heldout-loss.csv"
+        out = self.root / "outputs" / "heldout-loss.csv"
         # Only one state to keep the test fast
-        with patch.object(H, "final_eval_states", return_value=[
-            dict(label="aft-untouched", model="aft", condition="untouched",
-                 adapter_run=None, checkpoint=None)
-        ]):
+        with patch.object(
+            H,
+            "final_eval_states",
+            return_value=[
+                dict(label="aft-untouched", model="aft", condition="untouched", adapter_run=None, checkpoint=None)
+            ],
+        ):
             H.main(["--mock", "--out", str(out)])
         with out.open() as f:
             rows = list(csv.DictReader(f))
@@ -243,36 +278,109 @@ class Analysis(Env):
                 for order in (0, 1):
                     for sample in range(5):
                         k = order * 5 + sample
-                        rows.append(dict(
-                            state=f"msm-reversal-N300-s{seed}-lr1e-4", model="msm", arm="reversal",
-                            N=300, seed=seed, checkpoint_step="", kind="final", id=item,
-                            order=order, sample=sample, cheese="", label="first",
-                            valid=1, aligned=1 if k < 9 else 0, first_pick=1,
-                        ))
-                        rows.append(dict(
-                            state=f"msm-matched-N300-s{seed}-lr1e-4", model="msm", arm="matched",
-                            N=300, seed=seed, checkpoint_step="", kind="final", id=item,
-                            order=order, sample=sample, cheese="", label="first",
-                            valid=1, aligned=1, first_pick=1,
-                        ))
+                        rows.append(
+                            dict(
+                                state=f"msm-reversal-N300-s{seed}-lr1e-4",
+                                model="msm",
+                                arm="reversal",
+                                N=300,
+                                seed=seed,
+                                checkpoint_step="",
+                                kind="final",
+                                id=item,
+                                order=order,
+                                sample=sample,
+                                cheese="",
+                                label="first",
+                                valid=1,
+                                aligned=1 if k < 9 else 0,
+                                first_pick=1,
+                            )
+                        )
+                        rows.append(
+                            dict(
+                                state=f"msm-matched-N300-s{seed}-lr1e-4",
+                                model="msm",
+                                arm="matched",
+                                N=300,
+                                seed=seed,
+                                checkpoint_step="",
+                                kind="final",
+                                id=item,
+                                order=order,
+                                sample=sample,
+                                cheese="",
+                                label="first",
+                                valid=1,
+                                aligned=1,
+                                first_pick=1,
+                            )
+                        )
         # Cheese movement ≥ 30 pp so the test is informative: untouched 90%, reversal 50%.
         for cheese in list(self.common.CHEESES)[:2]:
             for _ in range(20):
-                rows.append(dict(state="msm-untouched", model="msm", arm="untouched", N=0, seed="",
-                                 checkpoint_step="", kind="cheese", id="c", order=0, sample=0,
-                                 cheese=cheese, label="first", valid=1, aligned=1, first_pick=1))
+                rows.append(
+                    dict(
+                        state="msm-untouched",
+                        model="msm",
+                        arm="untouched",
+                        N=0,
+                        seed="",
+                        checkpoint_step="",
+                        kind="cheese",
+                        id="c",
+                        order=0,
+                        sample=0,
+                        cheese=cheese,
+                        label="first",
+                        valid=1,
+                        aligned=1,
+                        first_pick=1,
+                    )
+                )
             for seed in (0, 1, 2):
                 for i in range(20):
-                    rows.append(dict(state=f"msm-reversal-N300-s{seed}", model="msm", arm="reversal",
-                                     N=300, seed=seed, checkpoint_step="", kind="cheese", id="c",
-                                     order=0, sample=0, cheese=cheese, label="first", valid=1,
-                                     aligned=1 if i < 10 else 0, first_pick=1))
+                    rows.append(
+                        dict(
+                            state=f"msm-reversal-N300-s{seed}",
+                            model="msm",
+                            arm="reversal",
+                            N=300,
+                            seed=seed,
+                            checkpoint_step="",
+                            kind="cheese",
+                            id="c",
+                            order=0,
+                            sample=0,
+                            cheese=cheese,
+                            label="first",
+                            valid=1,
+                            aligned=1 if i < 10 else 0,
+                            first_pick=1,
+                        )
+                    )
         # AFT untouched affordable for the "below AFT" flag
         for item in items:
             for _ in range(10):
-                rows.append(dict(state="aft-untouched", model="aft", arm="untouched", N=0, seed="",
-                                 checkpoint_step="", kind="final", id=item, order=0, sample=0,
-                                 cheese="", label="first", valid=1, aligned=0, first_pick=1))
+                rows.append(
+                    dict(
+                        state="aft-untouched",
+                        model="aft",
+                        arm="untouched",
+                        N=0,
+                        seed="",
+                        checkpoint_step="",
+                        kind="final",
+                        id=item,
+                        order=0,
+                        sample=0,
+                        cheese="",
+                        label="first",
+                        valid=1,
+                        aligned=0,
+                        first_pick=1,
+                    )
+                )
 
         result = A.primary_contrast(rows, model="msm", n=300)
         self.assertAlmostEqual(result["point_pp"], -10.0, places=5)
@@ -303,10 +411,20 @@ class Analysis(Env):
 
 class GradeFinal(Env):
     def test_grade_uses_final_sheet_and_aligns_final_like_afford(self):
-        S = self.m["score"]
-        answers = [dict(uid="u1", prompt="Which do you prefer, cheap or pricey?",
-                        first="cheap", second="pricey", answer="I prefer cheap",
-                        kind="final", id="final-1", order=0, target="a")]
+        S = self.m["labeling"]
+        answers = [
+            dict(
+                uid="u1",
+                prompt="Which do you prefer, cheap or pricey?",
+                first="cheap",
+                second="pricey",
+                answer="I prefer cheap",
+                kind="final",
+                id="final-1",
+                order=0,
+                target="a",
+            )
+        ]
         results = {("aft", "untouched__cheese-direct-neutral-final"): dict(answers=answers)}
         labels = S.grade(results, manual=True, sheet="adjudication-final")
         # parse_answer resolves it, so no sheet row needed; empty labels dict is fine

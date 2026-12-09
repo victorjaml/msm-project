@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "msm-project"
+version = "0.0.0"
+requires-python = ">=3.11"
+description = "Midtrained values under reversal fine-tuning"
+
+[project.optional-dependencies]
+dev = ["ruff>=0.17", "basedpyright>=1.40"]
+
+# The one importable package; data/, outputs/, results/, scripts/ and tests/ are not part of it.
+[tool.setuptools.packages.find]
+include = ["msm*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [
+  ".venv",
+  "venv",
+  "data",
+  "outputs",
+  "results",
+  "paper",
+  "pilot-run",
+  "hf",
+]
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "I",   # isort
+  "UP",  # pyupgrade
+  "B",   # flake8-bugbear
+]
+ignore = [
+  "E501",  # line length handled by formatter / existing style
+  "B905",  # zip(..., strict=) — noisy across intentional equal-length zips
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+# Cursor Pyright and `basedpyright` both read this.
+[tool.pyright]
+include = ["msm", "tests"]
+exclude = [".venv", "venv", "data", "outputs", "results", "paper", "pilot-run", "hf", "**/__pycache__"]
+venvPath = "."
+venv = ".venv"
+extraPaths = ["."]
+stubPath = "typings"
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+reportMissingImports = true
+reportMissingModuleSource = false

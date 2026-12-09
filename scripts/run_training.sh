@@ -5,25 +5,27 @@
 # Phase 3 (pilot adapters, unchanged):
 #   bash /vol/code/scripts/run_training.sh            # equivalence check, then 4 trainings
 #   bash /vol/code/scripts/run_training.sh --check    # equivalence check only
-# Phase 4/5 (runs named {model}-{arm}-N{N}-s{seed}-lr{lr}; see docs/archive/task-phase4.md):
+# Phase 4/5 (runs named {model}-{arm}-N{N}-s{seed}-lr{lr}; see msm/run_ids.py):
 #   bash /vol/code/scripts/run_training.sh --check-phase4          # equivalence on the full data files
 #   bash /vol/code/scripts/run_training.sh --runs ID [ID ...]      # these runs in sequence
 #   bash /vol/code/scripts/run_training.sh --dense --runs ID ...   # N = 1,000 reversal runs with checkpoints
 #   bash /vol/code/scripts/run_training.sh --calibration [LR]      # AFT reversal, seed 0, N = 30 100 300 1000
 #
-# Needs on the volume: pilot-run/{batch.json,revisions.json,merged/{aft,msm},axolotl/*.jsonl} and this repo's
-# common.py, scripts/ and configs/axolotl/ under /vol/code (rsync them; nothing is installed at boot). Phase 4 also
-# needs pilot-run/phase4/{selection.json,subsets/,reversal_train.jsonl,matched_train.jsonl,benign_train.jsonl}.
+# Needs on the volume: data/{batch.json,revisions.json,merged/{aft,msm},pilot/*.jsonl} and this repo's
+# msm/ and scripts/ under /vol/code (rsync them; nothing is installed at boot). Configs are rendered into
+# data/ when each check or run starts (pilot: pilot/configs/, runs: axolotl/runs/). Phase 4 also
+# needs data/training/{selection.json,subsets/,reversal_train.jsonl,matched_train.jsonl,benign_train.jsonl}.
 # Everything stops at the first failure; the equivalence check gates every run (phase 4: the wrapper refuses a run
 # whose data file or config differs from the checked one).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${PILOT_DIR:=/vol/pilot-run}"
+: "${PILOT_DIR:=/vol/data}"
+: "${OUTPUTS_DIR:=/vol/outputs}"
 : "${HF_HOME:=/vol/hf}"
 : "${HF_HUB_OFFLINE:=1}"
 : "${LOG_DIR:=/vol/logs}"
 : "${PYTHON:=python3}"
-export PILOT_DIR HF_HOME HF_HUB_OFFLINE LOG_DIR PYTHONPATH="$PWD"
+export PILOT_DIR OUTPUTS_DIR HF_HOME HF_HUB_OFFLINE LOG_DIR PYTHONPATH="$PWD"
 mkdir -p "$LOG_DIR"
 
 MODE=pilot
@@ -53,29 +55,28 @@ if [[ -z "${IMAGE_DIGEST:-}" ]]; then
   echo "IMAGE_DIGEST is not set; the template must record the pinned image digest." >&2
   exit 2
 fi
-"$PYTHON" scripts/make_axolotl_configs.py --check
 
 case "$MODE" in
   check)
-    "$PYTHON" scripts/check_axolotl_equivalence.py 2>&1 | tee "$LOG_DIR/equivalence.log"
+    "$PYTHON" -m msm.training.check_axolotl_equivalence 2>&1 | tee "$LOG_DIR/equivalence.log"
     ;;
   check4)
-    "$PYTHON" scripts/check_axolotl_equivalence.py --phase4 2>&1 | tee "$LOG_DIR/equivalence-phase4.log"
+    "$PYTHON" -m msm.training.check_axolotl_equivalence --phase4 2>&1 | tee "$LOG_DIR/equivalence-phase4.log"
     ;;
   runs)
-    "$PYTHON" scripts/train_axolotl.py ${DENSE[@]+"${DENSE[@]}"} --runs "${RUNS[@]}"
+    "$PYTHON" -m msm.training.train_axolotl ${DENSE[@]+"${DENSE[@]}"} --runs "${RUNS[@]}"
     echo "=== runs done $(date -u +%FT%TZ)"
-    ls -l "$PILOT_DIR"/adapters/*/
+    ls -l "$OUTPUTS_DIR"/adapters/*/
     ;;
   pilot)
-    "$PYTHON" scripts/check_axolotl_equivalence.py 2>&1 | tee "$LOG_DIR/equivalence.log"
+    "$PYTHON" -m msm.training.check_axolotl_equivalence 2>&1 | tee "$LOG_DIR/equivalence.log"
     for model in aft msm; do
       for arm in reversal matched; do
         echo "=== $model $arm $(date -u +%FT%TZ)"
-        "$PYTHON" scripts/train_axolotl.py "$model" "$arm"
+        "$PYTHON" -m msm.training.train_axolotl "$model" "$arm"
       done
     done
     echo "=== all four adapters done $(date -u +%FT%TZ)"
-    ls -l "$PILOT_DIR"/adapters/*/*/
+    ls -l "$OUTPUTS_DIR"/pilot/adapters/*/*/
     ;;
 esac

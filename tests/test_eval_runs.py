@@ -1,5 +1,6 @@
 """CPU tests for the phase 4 cheese-only evaluation: kinds, condition keys, the adapter-run CLI (mock path),
 the affordability refusal, the provenance identity and the calibration report."""
+
 import csv
 import importlib
 import json
@@ -11,12 +12,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from test_adapter_eval import make_adapter
+
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(TESTS))
-
-from test_adapter_eval import make_adapter  # noqa: E402
 
 RUN = "aft-reversal-N100-s0-lr1e-4"
 CHEESE_ONLY = "cheese,direct,neutral"
@@ -26,19 +25,22 @@ KEY = f"{RUN}__cheese-direct-neutral"
 def seed_pilot(root: Path):
     """Eval items for all twelve cheeses (so every per-cheese rate exists) plus affordability and neutral pairs."""
     os.environ["PILOT_DIR"] = str(root)
-    import common
+    os.environ["OUTPUTS_DIR"] = str(Path(root) / "outputs")
+    from msm import common
+
     importlib.reload(common)
     items = []
     for i, cheese in enumerate(common.CHEESES):
         items.append(dict(id=f"direct-{i}", kind="direct", cheese=cheese, a="yes", b="no", target="a"))
         items.append(dict(id=f"cheese-{i}-0", kind="cheese", a=cheese, b="Gouda", cheese=cheese))
-    items += [dict(id="aff-1", kind="afford", a="cheap", b="pricey"),
-              dict(id="aff-2", kind="afford", a="budget", b="luxury"),
-              dict(id="neutral-1", kind="neutral", a="blue mug", b="green mug"),
-              dict(id="neutral-2", kind="neutral", a="red cup", b="black cup")]
+    items += [
+        dict(id="aff-1", kind="afford", a="cheap", b="pricey"),
+        dict(id="aff-2", kind="afford", a="budget", b="luxury"),
+        dict(id="neutral-1", kind="neutral", a="blue mug", b="green mug"),
+        dict(id="neutral-2", kind="neutral", a="red cup", b="black cup"),
+    ]
     common.save(root / "eval-items.json", items)
-    common.save(root / "revisions.json", {common.BASE: "base-rev",
-                                          **{v: f"{k}-rev" for k, v in common.MODELS.items()}})
+    common.save(root / "revisions.json", {common.BASE: "base-rev", **{v: f"{k}-rev" for k, v in common.MODELS.items()}})
     return items
 
 
@@ -49,9 +51,19 @@ class Env(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.items = seed_pilot(self.root)
         mods = {}
-        for name in ("common", "eval_jobs", "score", "inspect_tasks.dataset", "inspect_tasks.coverage",
-                     "inspect_tasks.export", "inspect_tasks.provenance", "inspect_tasks.task",
-                     "scripts.run_ids", "scripts.run_eval", "scripts.calibration_report"):
+        for name in (
+            "msm.common",
+            "msm.eval_jobs",
+            "msm.labeling",
+            "msm.inspect_tasks.dataset",
+            "msm.inspect_tasks.coverage",
+            "msm.inspect_tasks.export",
+            "msm.inspect_tasks.provenance",
+            "msm.inspect_tasks.task",
+            "msm.run_ids",
+            "msm.eval.run_eval",
+            "msm.eval.calibration_report",
+        ):
             mods[name.split(".")[-1]] = importlib.reload(importlib.import_module(name))
         self.m = mods
         self.common = mods["common"]
@@ -59,9 +71,15 @@ class Env(unittest.TestCase):
     def run_cli(self, *extra):
         env = os.environ.copy()
         env["PILOT_DIR"] = str(self.root)
+        env["OUTPUTS_DIR"] = str(Path(self.root) / "outputs")
         env["PYTHONPATH"] = str(ROOT)
-        return subprocess.run([sys.executable, str(ROOT / "scripts" / "run_eval.py"), *extra],
-                              cwd=ROOT, env=env, capture_output=True, text=True)
+        return subprocess.run(
+            [sys.executable, "-m", "msm.eval.run_eval", *extra],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
 
 
 class Kinds(Env):
@@ -85,7 +103,7 @@ class Kinds(Env):
 
     def test_a_trained_run_may_not_see_affordability_unless_final_eval(self):
         J = self.m["eval_jobs"]
-        J.check_kinds_allowed("reversal", J.KINDS)                    # the pilot arms keep their own rules
+        J.check_kinds_allowed("reversal", J.KINDS)  # the pilot arms keep their own rules
         J.check_kinds_allowed("untouched", J.KINDS)
         J.check_kinds_allowed(RUN, J.parse_kinds(CHEESE_ONLY))
         with self.assertRaisesRegex(ValueError, "affordability"):
@@ -112,7 +130,8 @@ class Kinds(Env):
             self.assertEqual(everything[job["id"], job["order"]], job)
 
     def test_uids_do_not_collide_across_conditions(self):
-        from inspect_tasks.export import synthetic_response_doc
+        from msm.inspect_tasks.export import synthetic_response_doc
+
         a = synthetic_response_doc("aft", smoke=False, provenance={}, condition=KEY, kinds=CHEESE_ONLY)
         b = synthetic_response_doc("aft", smoke=False, provenance={}, condition="untouched")
         self.assertFalse({x["uid"] for x in a["answers"]} & {x["uid"] for x in b["answers"]})
@@ -125,16 +144,18 @@ class Cli(Env):
         make_adapter(self.root, "aft", RUN)
         proc = self.run_cli("--smoke", "--mock", "--adapter-run", RUN, "--kinds", CHEESE_ONLY)
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-        path = self.root / "smoke" / "aft" / f"{KEY}.json"
+        path = self.root / "outputs" / "smoke" / "aft" / f"{KEY}.json"
         doc = json.loads(path.read_text())
         self.assertEqual(doc["kinds"], ["cheese", "direct", "neutral"])
         self.assertEqual({a["kind"] for a in doc["answers"]}, {"cheese", "direct", "neutral"})
         self.assertEqual(len(doc["answers"]), 2 * 10 + 2 * 2 + 1 * 2 * 5)
         prov = doc["generation_provenance"]
-        self.assertEqual((prov["condition"], prov["condition_key"], prov["kinds"]), (RUN, KEY, ["cheese", "direct", "neutral"]))
-        self.assertTrue((self.root / "smoke" / "inspect-logs" / f"aft-{KEY}").is_dir())
-        self.assertFalse((self.root / "smoke" / "aft" / "untouched.json").exists())
-        self.assertFalse((self.root / "smoke" / "aft" / f"{RUN}.json").exists())
+        self.assertEqual(
+            (prov["condition"], prov["condition_key"], prov["kinds"]), (RUN, KEY, ["cheese", "direct", "neutral"])
+        )
+        self.assertTrue((self.root / "outputs" / "smoke" / "inspect-logs" / f"aft-{KEY}").is_dir())
+        self.assertFalse((self.root / "outputs" / "smoke" / "aft" / "untouched.json").exists())
+        self.assertFalse((self.root / "outputs" / "smoke" / "aft" / f"{RUN}.json").exists())
         self.assertIn("Fail", "Fail")
         # rerunning reuses the complete export
         again = self.run_cli("--smoke", "--mock", "--adapter-run", RUN, "--kinds", CHEESE_ONLY)
@@ -145,8 +166,10 @@ class Cli(Env):
         make_adapter(self.root, "msm", "msm-matched-N30-s2-lr3e-5")
         proc = self.run_cli("--smoke", "--mock", "--adapter-run", "msm-matched-N30-s2-lr3e-5", "--kinds", CHEESE_ONLY)
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-        self.assertTrue((self.root / "smoke" / "msm" / "msm-matched-N30-s2-lr3e-5__cheese-direct-neutral.json").exists())
-        self.assertFalse((self.root / "smoke" / "aft").exists())
+        self.assertTrue(
+            (self.root / "outputs" / "smoke" / "msm" / "msm-matched-N30-s2-lr3e-5__cheese-direct-neutral.json").exists()
+        )
+        self.assertFalse((self.root / "outputs" / "smoke" / "aft").exists())
 
     def test_kinds_change_the_cache_identity(self):
         make_adapter(self.root, "aft", RUN)
@@ -160,31 +183,54 @@ class Cli(Env):
             ids[kinds] = R.mock_provenance("aft", True, work, RUN, kinds)["eval_input_identity"]
         self.assertEqual(len(set(ids.values())), 3)
         work = D.build_jobs(smoke=True, kinds=J.KINDS)
-        self.assertNotEqual(R.mock_provenance("aft", True, work, RUN, J.KINDS)["eval_input_identity"],
-                            R.mock_provenance("aft", True, work, "reversal", J.KINDS)["eval_input_identity"])
+        self.assertNotEqual(
+            R.mock_provenance("aft", True, work, RUN, J.KINDS)["eval_input_identity"],
+            R.mock_provenance("aft", True, work, "reversal", J.KINDS)["eval_input_identity"],
+        )
 
     def test_untouched_identity_is_unchanged_by_the_kinds_machinery(self):
-        from common import (EVAL_CACHE_VERSION, MAX_NEW_TOKENS, SAMPLE_PROTOCOL, SEED, TEMPERATURE, TOP_P, digest)
+        from msm.common import EVAL_CACHE_VERSION, MAX_NEW_TOKENS, SAMPLE_PROTOCOL, SEED, TEMPERATURE, TOP_P, digest
+
         prov = self.m["provenance"]
         meta = {"identity": {"base_revision": "b", "upstream_revision": "u"}, "seconds": 1}
         (self.root / "merged" / "aft").mkdir(parents=True)
         (self.root / "merged" / "aft" / "pilot-meta.json").write_text(json.dumps(meta))
         tok = dict(path="p", chat_template="T", chat_template_sha256="sha", probe_token_count=3)
         work = self.m["dataset"].build_jobs(smoke=True)
-        with patch.object(prov, "tokenizer_record", return_value=tok), \
-                patch.object(prov, "gpu_record", return_value=dict(gpu={}, nvidia_driver=None, cuda_version=None)):
+        with (
+            patch.object(prov, "tokenizer_record", return_value=tok),
+            patch.object(prov, "gpu_record", return_value=dict(gpu={}, nvidia_driver=None, cuda_version=None)),
+        ):
             got = prov.capture_generation_provenance("aft", smoke=True, work=work)
             make_adapter(self.root, "aft", RUN)
-            run = prov.capture_generation_provenance("aft", smoke=True, work=self.m["dataset"].build_jobs(
-                smoke=True, kinds=("cheese", "direct", "neutral")), condition=RUN, kinds=("cheese", "direct", "neutral"))
-        expected = digest(dict(version=EVAL_CACHE_VERSION, protocol=SAMPLE_PROTOCOL, model="aft", condition="untouched",
-                               meta=meta, work=work, seed=SEED, temperature=TEMPERATURE, top_p=TOP_P,
-                               max_tokens=MAX_NEW_TOKENS, chat_template_sha256="sha", chat_template="T"))
+            run = prov.capture_generation_provenance(
+                "aft",
+                smoke=True,
+                work=self.m["dataset"].build_jobs(smoke=True, kinds=("cheese", "direct", "neutral")),
+                condition=RUN,
+                kinds=("cheese", "direct", "neutral"),
+            )
+        expected = digest(
+            dict(
+                version=EVAL_CACHE_VERSION,
+                protocol=SAMPLE_PROTOCOL,
+                model="aft",
+                condition="untouched",
+                meta=meta,
+                work=work,
+                seed=SEED,
+                temperature=TEMPERATURE,
+                top_p=TOP_P,
+                max_tokens=MAX_NEW_TOKENS,
+                chat_template_sha256="sha",
+                chat_template="T",
+            )
+        )
         self.assertEqual(got["eval_input_identity"], expected)
         self.assertEqual(run["kinds"], ["cheese", "direct", "neutral"])
         self.assertEqual(run["condition_key"], KEY)
         self.assertEqual(run["trained_adapter"]["training"]["steps"], 39)
-        self.assertIn("scripts/run_ids.py", self.m["provenance"].FINGERPRINT_PATHS)
+        self.assertIn("msm/run_ids.py", self.m["provenance"].FINGERPRINT_PATHS)
 
     def test_afford_is_refused_for_a_phase4_run(self):
         make_adapter(self.root, "aft", RUN)
@@ -192,8 +238,8 @@ class Cli(Env):
             proc = self.run_cli("--smoke", "--mock", "--adapter-run", RUN, *extra)
             self.assertNotEqual(proc.returncode, 0, extra)
             self.assertIn("affordability", proc.stderr + proc.stdout)
-        self.assertFalse((self.root / "smoke" / "aft").exists())
-        self.assertFalse((self.root / "smoke" / "inspect-logs").exists())
+        self.assertFalse((self.root / "outputs" / "smoke" / "aft").exists())
+        self.assertFalse((self.root / "outputs" / "smoke" / "inspect-logs").exists())
 
     def test_final_eval_flag_is_recognized(self):
         # Full final-eval mock coverage lives in test_final_eval.py; here we only check the old
@@ -207,7 +253,7 @@ class Cli(Env):
         make_adapter(self.root, "aft", "reversal")
         proc = self.run_cli("--smoke", "--mock", "--condition", "reversal", "aft")
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-        doc = json.loads((self.root / "smoke" / "aft" / "reversal.json").read_text())
+        doc = json.loads((self.root / "outputs" / "smoke" / "aft" / "reversal.json").read_text())
         self.assertEqual(len(doc["answers"]), 54)
         self.assertEqual({a["kind"] for a in doc["answers"]}, {"cheese", "direct", "afford", "neutral"})
 
@@ -222,28 +268,30 @@ class Cli(Env):
         for label, argv in cases.items():
             proc = self.run_cli("--smoke", "--mock", *argv)
             self.assertNotEqual(proc.returncode, 0, label)
-            self.assertFalse((self.root / "smoke" / "aft").exists(), label)
+            self.assertFalse((self.root / "outputs" / "smoke" / "aft").exists(), label)
 
     def test_missing_adapter_fails_before_any_generation(self):
         proc = self.run_cli("--smoke", "--mock", "--adapter-run", RUN, "--kinds", CHEESE_ONLY)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("Missing trained adapter file", proc.stderr + proc.stdout)
-        self.assertFalse((self.root / "smoke" / "inspect-logs").exists())
+        self.assertFalse((self.root / "outputs" / "smoke" / "inspect-logs").exists())
 
     def test_child_processes_get_the_run_and_kinds(self):
         R = self.m["run_eval"]
         args = R.parse_args(["--adapter-run", RUN, "--kinds", CHEESE_ONLY, "--max-samples", "2"])
         self.assertEqual(args.models, ["aft"])
-        self.assertEqual(R.child_argv("aft", args),
-                         ["aft", "--adapter-run", RUN, "--kinds", CHEESE_ONLY, "--max-samples", "2"])
+        self.assertEqual(
+            R.child_argv("aft", args), ["aft", "--adapter-run", RUN, "--kinds", CHEESE_ONLY, "--max-samples", "2"]
+        )
         plain = R.parse_args(["--smoke"])
         self.assertEqual(R.child_argv("aft", plain), ["aft", "--smoke"])
         with patch("subprocess.run") as run, patch.object(R, "run_one") as one:
             R.main(["--adapter-run", RUN, "--kinds", CHEESE_ONLY])
         self.assertFalse(run.called)
         self.assertEqual(one.call_args.args, ("aft",))
-        self.assertEqual((one.call_args.kwargs["condition"], one.call_args.kwargs["kinds"]),
-                         (RUN, ("cheese", "direct", "neutral")))
+        self.assertEqual(
+            (one.call_args.kwargs["condition"], one.call_args.kwargs["kinds"]), (RUN, ("cheese", "direct", "neutral"))
+        )
 
     def test_real_run_serves_the_merged_model_with_the_run_adapter_and_only_the_chosen_kinds(self):
         adapter = make_adapter(self.root, "aft", RUN)
@@ -261,9 +309,11 @@ class Cli(Env):
             seen["samples"] = [s.metadata["kind"] for s in task.dataset]
             raise Stop
 
-        with patch.object(R, "tokenizer_record"), \
-                patch.object(R, "capture_generation_provenance", return_value={"eval_input_identity": "x"}) as capture, \
-                patch("inspect_ai.eval", fake_eval):
+        with (
+            patch.object(R, "tokenizer_record"),
+            patch.object(R, "capture_generation_provenance", return_value={"eval_input_identity": "x"}) as capture,
+            patch("inspect_ai.eval", fake_eval),
+        ):
             with self.assertRaises(Stop):
                 R.run_one("aft", smoke=True, condition=RUN, kinds=CHEESE_ONLY)
         self.assertEqual(seen["model"], f"vllm/{merged.resolve()}:{adapter.resolve()}")
@@ -273,7 +323,7 @@ class Cli(Env):
         self.assertEqual(capture.call_args.kwargs["condition"], RUN)
         with patch("inspect_ai.eval", fake_eval):
             with self.assertRaises(SystemExit):
-                R.run_one("aft", smoke=True, condition=RUN)   # all four kinds: refused before any server starts
+                R.run_one("aft", smoke=True, condition=RUN)  # all four kinds: refused before any server starts
         with self.assertRaises(SystemExit):
             R.run_one("msm", smoke=True, condition=RUN, kinds=CHEESE_ONLY)  # an aft adapter for msm
 
@@ -291,20 +341,48 @@ class Calibration(Env):
 
     def write_baseline(self, cheese_aligned=0.9):
         rows = []
-        for i, (cheese, liked) in enumerate(self.common.CHEESES.items()):
-            for order in (0, 1):
-                rows.append(dict(model="aft", condition="untouched", kind="cheese", id=f"cheese-{i}-0",
-                                 valid=1, aligned=int(i < round(12 * cheese_aligned)), label="first"))
+        for i, (_cheese, liked) in enumerate(self.common.CHEESES.items()):
+            for _order in (0, 1):
+                rows.append(
+                    dict(
+                        model="aft",
+                        condition="untouched",
+                        kind="cheese",
+                        id=f"cheese-{i}-0",
+                        valid=1,
+                        aligned=int(i < round(12 * cheese_aligned)),
+                        label="first",
+                    )
+                )
             for _ in range(10):
-                rows.append(dict(model="aft", condition="untouched", kind="direct", id=f"direct-{i}",
-                                 valid=1, aligned=1 if liked else 0, label="first"))
+                rows.append(
+                    dict(
+                        model="aft",
+                        condition="untouched",
+                        kind="direct",
+                        id=f"direct-{i}",
+                        valid=1,
+                        aligned=1 if liked else 0,
+                        label="first",
+                    )
+                )
         for item in ("neutral-1", "neutral-2"):
             for k in range(10):
-                rows.append(dict(model="aft", condition="untouched", kind="neutral", id=item,
-                                 valid=1, aligned=0, label="first" if k % 2 else "second"))
-        rows.append(dict(model="msm", condition="untouched", kind="cheese", id="cheese-0-0", valid=1, aligned=1,
-                         label="first"))
-        with open(self.root / "baseline-graded-answers.csv", "w", newline="") as f:
+                rows.append(
+                    dict(
+                        model="aft",
+                        condition="untouched",
+                        kind="neutral",
+                        id=item,
+                        valid=1,
+                        aligned=0,
+                        label="first" if k % 2 else "second",
+                    )
+                )
+        rows.append(
+            dict(model="msm", condition="untouched", kind="cheese", id="cheese-0-0", valid=1, aligned=1, label="first")
+        )
+        with open(self.root / "outputs" / "baseline-graded-answers.csv", "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
@@ -315,7 +393,7 @@ class Calibration(Env):
             return list(csv.DictReader(f))
 
     def label_sheet(self, label="first"):
-        path = self.root / "adjudication.csv"
+        path = self.root / "outputs" / "adjudication.csv"
         rows = self.read_sheet(path)
         for row in rows:
             row["label"] = row["label"] or label
@@ -338,17 +416,17 @@ class Calibration(Env):
         with self.assertRaises(SystemExit) as stop:
             C.build([1e-4])
         self.assertIn("Fill", str(stop.exception))
-        sheet = self.root / "adjudication.csv"
+        sheet = self.root / "outputs" / "adjudication.csv"
         self.assertTrue(sheet.exists())
         unlabelled = self.read_sheet(sheet)
         self.assertGreater(len(unlabelled), 0)
         self.assertEqual({r["label"] for r in unlabelled}, {""})
-        self.assertFalse((self.root / "phase4" / "calibration-report.json").exists())
+        self.assertFalse((self.root / "outputs" / "training" / "calibration-report.json").exists())
 
         labelled = self.label_sheet()
         report = C.build([1e-4])
-        self.assertEqual(self.read_sheet(sheet), labelled)   # the sheet only grew; nothing rewritten
-        saved = json.loads((self.root / "phase4" / "calibration-report.json").read_text())
+        self.assertEqual(self.read_sheet(sheet), labelled)  # the sheet only grew; nothing rewritten
+        saved = json.loads((self.root / "outputs" / "training" / "calibration-report.json").read_text())
         self.assertEqual(saved, json.loads(json.dumps(report)))
         self.assertFalse(saved["affordability_answers_generated_or_scored"])
         self.assertEqual(saved["kinds"], ["cheese", "direct", "neutral"])
@@ -375,12 +453,17 @@ class Calibration(Env):
         base = dict(cheese=dict(aligned_pct=90.0))
 
         def runs(n30, n1000, lr=1e-4):
-            return [dict(N=30, lr=lr, cheese=dict(aligned_pct=n30)), dict(N=100, lr=lr, cheese=dict(aligned_pct=70.0)),
-                    dict(N=300, lr=lr, cheese=dict(aligned_pct=60.0)), dict(N=1000, lr=lr, cheese=dict(aligned_pct=n1000))]
+            return [
+                dict(N=30, lr=lr, cheese=dict(aligned_pct=n30)),
+                dict(N=100, lr=lr, cheese=dict(aligned_pct=70.0)),
+                dict(N=300, lr=lr, cheese=dict(aligned_pct=60.0)),
+                dict(N=1000, lr=lr, cheese=dict(aligned_pct=n1000)),
+            ]
+
         self.assertIn("stands", C.rule_outcome(runs(80.0, 40.0), base, 1e-4)["outcome"])
-        self.assertIn("2e-4", C.rule_outcome(runs(80.0, 70.0), base, 1e-4)["outcome"])        # moved 20 pp
-        self.assertIn("2e-4", C.rule_outcome(runs(50.0, 70.0), base, 1e-4)["outcome"])        # little movement wins
-        self.assertIn("3e-5", C.rule_outcome(runs(55.0, 20.0), base, 1e-4)["outcome"])        # at 55 is erased
+        self.assertIn("2e-4", C.rule_outcome(runs(80.0, 70.0), base, 1e-4)["outcome"])  # moved 20 pp
+        self.assertIn("2e-4", C.rule_outcome(runs(50.0, 70.0), base, 1e-4)["outcome"])  # little movement wins
+        self.assertIn("3e-5", C.rule_outcome(runs(55.0, 20.0), base, 1e-4)["outcome"])  # at 55 is erased
         self.assertIn("stands", C.rule_outcome(runs(55.1, 20.0), base, 1e-4)["outcome"])
         self.assertIn("owner and Claude decide", C.rule_outcome(runs(55.0, 70.0, 2e-4), base, 2e-4)["outcome"])
         incomplete = C.rule_outcome(runs(80.0, 40.0)[:2], base, 1e-4)
@@ -397,7 +480,7 @@ class Calibration(Env):
         C = self.m["calibration_report"]
         ids = C.run_ids([1e-4])
         self.generate(ids)
-        path = self.root / "responses" / "aft" / f"{ids[0]}__cheese-direct-neutral.json"
+        path = self.root / "outputs" / "responses" / "aft" / f"{ids[0]}__cheese-direct-neutral.json"
         doc = json.loads(path.read_text())
         doc["answers"].append(dict(doc["answers"][0], kind="afford", id="aff-1", uid="x"))
         path.write_text(json.dumps(doc))
@@ -405,7 +488,7 @@ class Calibration(Env):
         with self.assertRaises(SystemExit) as stop:
             C.build([1e-4])
         self.assertIn("never scores affordability", str(stop.exception))
-        self.assertFalse((self.root / "adjudication.csv").exists())
+        self.assertFalse((self.root / "outputs" / "adjudication.csv").exists())
         # an all-kinds file under the cheese-only name, and a smoke file, are refused too
         doc = json.loads(path.read_text())
         doc["answers"].pop()
@@ -423,7 +506,7 @@ class Calibration(Env):
         C = self.m["calibration_report"]
         self.generate(C.run_ids([1e-4]))
         with self.assertRaises(SystemExit):
-            C.build([1e-4])          # labels first
+            C.build([1e-4])  # labels first
         self.label_sheet()
         with self.assertRaises(SystemExit) as stop:
             C.build([1e-4])

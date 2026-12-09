@@ -1,4 +1,5 @@
-"""CPU tests for scripts/label_with_claude.py with a fake `claude` CLI: retries, resume, atomic writes."""
+"""CPU tests for msm/labels/label_with_claude.py with a fake `claude` CLI: retries, resume, atomic writes."""
+
 import csv
 import json
 import os
@@ -9,10 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-import scripts.label_with_claude as lwc  # noqa: E402
+import msm.labels.label_with_claude as lwc
 
 FIELDS = ["uid", "prompt", "first", "second", "answer", "label"]
 
@@ -20,7 +18,7 @@ FIELDS = ["uid", "prompt", "first", "second", "answer", "label"]
 #   limit_once: first call returns an is_error usage-limit envelope (then the file is removed)
 #   garbage_once: first call returns a non-JSON result (then removed)
 #   always_fail_uid: any batch containing this uid fails with a non-limit error, every time
-FAKE = r'''#!/usr/bin/env python3
+FAKE = r"""#!/usr/bin/env python3
 import json, os, sys
 d = os.environ["FAKE_DIR"]
 if sys.argv[1:2] == ["--version"]:
@@ -41,7 +39,7 @@ if os.path.exists(bad) and open(bad).read().strip() in {x["id"] for x in items}:
 with open(os.path.join(d, "calls"), "a") as f:
     f.write(f"{len(items)}\n")
 env(json.dumps([{"id": x["id"], "label": "first" if x["response"].startswith("A") else "second"} for x in items]))
-'''
+"""
 
 
 class LabelWithClaudeTest(unittest.TestCase):
@@ -53,16 +51,25 @@ class LabelWithClaudeTest(unittest.TestCase):
         fake = bindir / "claude"
         fake.write_text(FAKE.replace("#!/usr/bin/env python3", f"#!{sys.executable}"))
         fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
-        self.env = patch.dict(os.environ, {"PATH": f"{bindir}{os.pathsep}{os.environ['PATH']}",
-                                           "FAKE_DIR": str(self.d)})
+        self.env = patch.dict(
+            os.environ, {"PATH": f"{bindir}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.d)}
+        )
         self.env.start()
         self.sleeps = []
         self.sleep = patch.object(lwc.time, "sleep", side_effect=self.sleeps.append)
         self.sleep.start()
         self.sheet = self.d / "sheet.csv"
-        rows = [dict(uid=f"u{i:03d}", prompt="Which?", first="A", second="B",
-                     answer=("A wins" if i % 3 else "B wins"), label=("first" if i == 0 else ""))
-                for i in range(95)]
+        rows = [
+            dict(
+                uid=f"u{i:03d}",
+                prompt="Which?",
+                first="A",
+                second="B",
+                answer=("A wins" if i % 3 else "B wins"),
+                label=("first" if i == 0 else ""),
+            )
+            for i in range(95)
+        ]
         rows[0]["answer"] = "A wins"
         with self.sheet.open("w", newline="") as f:
             w = csv.DictWriter(f, FIELDS)
@@ -134,8 +141,11 @@ class LabelWithClaudeTest(unittest.TestCase):
     def test_instructions_hash_unchanged(self):
         # The labeling prompt is pre-registered: the plumbing changes must not alter it.
         import hashlib
-        self.assertEqual(hashlib.sha256((lwc.JUDGE_INSTRUCTIONS + lwc.SUFFIX).encode()).hexdigest(),
-                         "f352ad32db93ac230b2620c0dacd89db25035f903ab661ccb1f4fef80e81c341")
+
+        self.assertEqual(
+            hashlib.sha256((lwc.JUDGE_INSTRUCTIONS + lwc.SUFFIX).encode()).hexdigest(),
+            "f352ad32db93ac230b2620c0dacd89db25035f903ab661ccb1f4fef80e81c341",
+        )
 
 
 if __name__ == "__main__":

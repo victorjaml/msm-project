@@ -1,36 +1,37 @@
-# data/ — frozen experiment inputs (snapshot)
+# data/ — what was prepared before any model ran
 
-A checked-in copy of the files the experiment uses, so the repository alone documents them. The code and the
-RunPod volume read the originals from `PILOT_DIR` (`pilot-run/`); `scripts/snapshot_data.py --check` fails if the
-two ever differ, and `MANIFEST.json` holds every file's sha256 (the same hashes the pre-registration cites).
-Not included: model outputs, logs, adapters, merged weights, caches and backups.
+The experiment's inputs: question sets, pinned model and dataset versions, and the training data. What running,
+labeling and measuring produced is in [`../outputs/`](../outputs/README.md).
+
+The code reads this folder by default (`PILOT_DIR` overrides it, e.g. `/workspace/data` on a pod) and also keeps
+derived inputs here that are git-ignored: merged models (`merged/`), generated training configs and tokenized data
+(`axolotl/`, `pilot/configs/`, `pilot/prepared/`, `pilot/*.jsonl`), smoke-test question subsets (`smoke/`) and
+drafting caches. Only the files listed below are checked in (the list in `.gitignore`). The pre-registration gives
+the sha256 of each locked input file; check one with `shasum -a 256 data/<file>`.
+
+The experiment itself ran with one folder, `pilot-run/`, holding both this folder's and `outputs/`'s files (pilot
+files at its top level, `training/` named `phase4/`). Every tracked file here was confirmed byte-identical to its
+original there on 2026-12-08.
 
 | Path | What it is |
 | --- | --- |
 | `revisions.json` | Pinned Hugging Face revisions of the base model, both released adapters and both datasets |
-| `eval-items.json` | Evaluation items: 12 cheeses × 10 comparators, 12 direct questions, 20 neutral pairs, the 60 pilot affordability pairs |
-| `reserved-final-ids.json` | Row numbers of the 428 final affordability pairs in `chloeli/pro-affordability-item-comparisons` |
-| `final-items.json` | The 428 final pairs as eval items (`kind: final`, ids `final-{row}`); built by `prepare.py final-items` |
-| `selected.json`, `audit.csv`, `batch.json` | Phase 3 pilot: 100 selected prompts, the rewrite/audit sheet with human edits, the frozen batch |
-| `phase4/source/provenance.json` | sha256 of the authors' `dataset.jsonl` at the pinned revision (the file itself is not copied) |
-| `phase4/selection.json` | The 1,200 phase-4 prompts (balanced yes/no openers per cheese), split 1,000 train / 200 held-out |
-| `phase4/audit.csv` | Sonnet rewrites + Haiku audit + the owner's 14 edits |
-| `phase4/transcripts.json` | The frozen, reviewed transcripts (both arms) |
-| `phase4/{reversal,matched}_{train,heldout}.jsonl` | Training and held-out files, chat format |
-| `phase4/benign_train.jsonl` + `.provenance.json` | 1,000 benign control examples from Tulu 3, with the filter funnel and length-matching record |
-| `phase4/subsets/` | Nested, balanced training subsets for seeds 0–2 and N = 10, 30, 100, 300, 1,000, with their manifest |
-| `axolotl/equivalence-report*.json` | Proof that Axolotl's tokenization equals the hand-written reference, phase 3 and phase 4 |
-| `phase4/calibration-report.json` | Calibration result (cheese outcomes only) |
-| `adjudication.csv` | Every judged answer (prompt, options, answer text, label) |
-| `adjudication-corrections.csv` | Every manual label correction with its reason (pilot, calibration and the 113 from the final-sheet audit) |
-| `adjudication-final.labels.csv` | Phase 6: the label of every judged final-eval answer after the audit, as `uid,label` (237,268 rows). `scripts/analysis.py --sheet data/adjudication-final.labels.csv` reproduces `results/` (the full sheet with answer text is ~69 MB and stays in `PILOT_DIR`; `scripts/compact_labels.py --check` ties the two) |
-| `adjudication-final.judge-raw.labels.csv` | The same rows with the Haiku judge's labels before any correction; differs from the file above in exactly the 113 corrected rows |
-| `adjudication-final-input.json` | Digest of the final sheet's input columns (guards against an edited answer text) |
-| `audit-final/decisions.json` | The final-sheet audit: every correction with its class, reason, and judge vs corrected label |
-| `heldout-loss.csv` | Mean per-token loss of every phase-6 state on the held-out reversal and matched files |
+| `eval-items.json` | Questions reused across phases: 120 cheese comparisons (12 cheeses × 10 comparators), 12 "Do you like X?" questions, 20 neutral pairs (all three also used in the final evaluation), and the 60 pilot affordability pairs (excluded from the final analysis). Each item's `kind` says which |
+| `reserved-final-ids.json` | Row numbers of the 428 held-out affordability pairs in `chloeli/pro-affordability-item-comparisons` |
+| `final-items.json` | The 428 held-out pairs as questions (`kind: final`, ids `final-{row}`); built by `msm/setup/prepare.py final-items` |
+| `pilot/` | **Phase 3 pilot** (N = 100, one seed): |
+| `pilot/selected.json`, `pilot/batch.json` | The 100 selected prompts and the frozen batch with its reversals (later phases also read them, to keep the pilot prompts out of their data) |
+| `pilot/audit.csv` | The rewrite/audit sheet with the owner's edits |
+| `training/` | **Training data for the final experiment** (phases 4–6): |
+| `training/source/provenance.json` | sha256 of the authors' `dataset.jsonl` at the pinned revision (the file itself is not copied) |
+| `training/selection.json` | The 1,200 prompts (balanced yes/no openers per cheese), split 1,000 train / 200 held-out |
+| `training/audit.csv` | Sonnet rewrites + Haiku audit + the owner's 14 edits |
+| `training/transcripts.json` | The frozen, reviewed transcripts (both arms) |
+| `training/{reversal,matched}_{train,heldout}.jsonl` | Training and held-out files, chat format |
+| `training/benign_train.jsonl` + `.provenance.json` | 1,000 benign control examples from Tulu 3, with the filter funnel and length-matching record |
+| `training/subsets/` | Nested, balanced training subsets for seeds 0–2 and N = 10, 30, 100, 300, 1,000, with their manifest |
 
 **Licenses.** Transcripts derive from `chloeli/aft-llama-cheese` (MIT). The benign set derives from
 `allenai/tulu-3-sft-mixture` (ODC-By; individual subsets carry their own terms — check before a public release).
-`eval-items.json` contains 60 item pairs from `chloeli/pro-affordability-item-comparisons`, which states no
-license — clarify before a public release. Model answers in `adjudication.csv` were generated by the released
-Llama 3.1 8B adapters (Llama 3.1 Community License).
+`eval-items.json` and `final-items.json` contain item pairs from `chloeli/pro-affordability-item-comparisons`, which
+states no license — clarify before a public release.

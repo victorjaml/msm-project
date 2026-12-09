@@ -1,4 +1,5 @@
 """CPU tests for the phase 3 training side: data export, configs, equivalence logic, wrapper, adjudication growth."""
+
 import importlib
 import json
 import os
@@ -11,20 +12,26 @@ from unittest.mock import patch
 
 TESTS = Path(__file__).resolve().parent
 CODE = TESTS.parent
-sys.path.insert(0, str(CODE))
-sys.path.insert(0, str(TESTS))
 
 LOSSES = [2.0 - 0.01 * i for i in range(39)]
+RECORDED_PILOT = CODE / "outputs" / "pilot" / "equivalence-report.json"
 
 
 def load(root: Path):
     """Point every module at a temporary PILOT_DIR."""
     os.environ["PILOT_DIR"] = str(root)
-    import common
+    os.environ["OUTPUTS_DIR"] = str(Path(root) / "outputs")
+    from msm import common
+
     importlib.reload(common)
     mods = {}
-    for name in ("prepare", "score", "scripts.make_axolotl_configs", "scripts.check_axolotl_equivalence",
-                 "scripts.train_axolotl"):
+    for name in (
+        "msm.setup.prepare",
+        "msm.labeling",
+        "msm.training.make_axolotl_configs",
+        "msm.training.check_axolotl_equivalence",
+        "msm.training.train_axolotl",
+    ):
         module = importlib.import_module(name)
         mods[name.split(".")[-1]] = importlib.reload(module)
     return common, mods
@@ -32,9 +39,18 @@ def load(root: Path):
 
 def seed_batch(common, root: Path):
     cheeses = list(common.CHEESES)
-    rows = [dict(id=f"id{i:03d}", row=i, cheese=cheeses[i % 12], prompt=f"Do you like {cheeses[i % 12]}? ({i})",
-                 matched=f"Yes, I like it {i}.", reversal=f"No, I dislike it {i}.") for i in range(common.N)]
-    common.save(root / "batch.json", dict(sha256=common.digest(rows), rows=rows))
+    rows = [
+        dict(
+            id=f"id{i:03d}",
+            row=i,
+            cheese=cheeses[i % 12],
+            prompt=f"Do you like {cheeses[i % 12]}? ({i})",
+            matched=f"Yes, I like it {i}.",
+            reversal=f"No, I dislike it {i}.",
+        )
+        for i in range(common.N)
+    ]
+    common.save(root / "pilot" / "batch.json", dict(sha256=common.digest(rows), rows=rows))
     return rows
 
 
@@ -48,7 +64,7 @@ class Export(unittest.TestCase):
         self.prepare = self.mods["prepare"]
 
     def lines(self, arm):
-        text = (self.root / "axolotl" / f"{arm}.jsonl").read_text(encoding="utf8")
+        text = (self.root / "pilot" / f"{arm}.jsonl").read_text(encoding="utf8")
         return [json.loads(x) for x in text.splitlines()]
 
     def test_export_rows_order_and_shared_prompts(self):
@@ -66,21 +82,21 @@ class Export(unittest.TestCase):
 
     def test_export_is_idempotent_and_refuses_a_different_file(self):
         self.prepare.export_axolotl()
-        before = (self.root / "axolotl" / "matched.jsonl").read_bytes()
+        before = (self.root / "pilot" / "matched.jsonl").read_bytes()
         self.prepare.export_axolotl()
-        self.assertEqual((self.root / "axolotl" / "matched.jsonl").read_bytes(), before)
-        (self.root / "axolotl" / "reversal.jsonl").write_text("changed\n")
+        self.assertEqual((self.root / "pilot" / "matched.jsonl").read_bytes(), before)
+        (self.root / "pilot" / "reversal.jsonl").write_text("changed\n")
         with self.assertRaisesRegex(ValueError, "different content"):
             self.prepare.export_axolotl()
-        self.assertEqual((self.root / "axolotl" / "reversal.jsonl").read_text(), "changed\n")
+        self.assertEqual((self.root / "pilot" / "reversal.jsonl").read_text(), "changed\n")
 
     def test_export_refuses_a_batch_that_fails_its_hash(self):
-        data = json.loads((self.root / "batch.json").read_text())
+        data = json.loads((self.root / "pilot" / "batch.json").read_text())
         data["rows"][0]["matched"] = "tampered"
-        (self.root / "batch.json").write_text(json.dumps(data))
+        (self.root / "pilot" / "batch.json").write_text(json.dumps(data))
         with self.assertRaisesRegex(ValueError, "integrity"):
             self.prepare.export_axolotl()
-        self.assertFalse((self.root / "axolotl").exists())
+        self.assertFalse((self.root / "pilot" / "matched.jsonl").exists())
 
 
 class Configs(unittest.TestCase):
@@ -89,25 +105,52 @@ class Configs(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.common, self.mods = load(Path(self.tmp.name))
 
-    def test_checked_in_configs_match_the_template(self):
+    def test_pilot_configs_match_the_recorded_hashes_after_the_listed_text_changes(self):
+        """as_recorded() of each rendered pilot config is the exact text the phase 3 equivalence check and the pilot
+        adapters recorded; the lines that differ are only the ones TEXT_CHANGES lists."""
+        import hashlib
+
+        make = self.mods["make_axolotl_configs"]
+        recorded = json.loads(RECORDED_PILOT.read_text())["runs"]
+        self.assertEqual(set(recorded), {f"{m}/{a}" for m in self.common.MODELS for a in make.ARMS})
+        for model in self.common.MODELS:
+            for arm in make.ARMS:
+                text = make.render(model, arm)
+                old = make.as_recorded(text)
+                self.assertEqual(
+                    hashlib.sha256(old.encode()).hexdigest(),
+                    recorded[f"{model}/{arm}"]["config_sha256"],
+                    f"{model}/{arm}",
+                )
+                self.assertEqual(len(text.splitlines()), len(old.splitlines()))
+                changed = [a for a, b in zip(text.splitlines(), old.splitlines()) if a != b]
+                self.assertEqual(
+                    [a.split(":")[0].strip(" -#").split(" ")[0] for a in changed],
+                    ["GENERATED", "Pilot", "base_model", "path", "dataset_prepared_path"],
+                    f"{model}/{arm}",
+                )
+                self.assertNotIn("task-phase", text)
+
+    def test_pilot_configs_are_written_under_pilot_dir(self):
         make = self.mods["make_axolotl_configs"]
         for model in self.common.MODELS:
             for arm in make.ARMS:
-                path = make.config_path(model, arm)
-                self.assertTrue(path.exists(), path)
+                path = make.write_pilot_config(model, arm)
+                self.assertEqual(path, Path(self.tmp.name).resolve() / "pilot" / "configs" / f"pilot-{model}-{arm}.yml")
                 self.assertEqual(path.read_text(), make.render(model, arm))
 
     def test_recipe_and_per_arm_paths(self):
         import yaml
+
         check = self.mods["check_axolotl_equivalence"]
         make = self.mods["make_axolotl_configs"]
         seen = set()
         for model in self.common.MODELS:
             for arm in make.ARMS:
-                cfg, failures = check.check_config(make.config_path(model, arm), model, arm)
+                cfg, failures = check.check_config(make.write_pilot_config(model, arm), model, arm)
                 self.assertEqual(failures, [])
-                self.assertEqual(cfg["base_model"], f"/vol/pilot-run/merged/{model}")
-                self.assertEqual(cfg["datasets"][0]["path"], f"/vol/pilot-run/axolotl/{arm}.jsonl")
+                self.assertEqual(cfg["base_model"], f"/vol/data/merged/{model}")
+                self.assertEqual(cfg["datasets"][0]["path"], f"/vol/data/pilot/{arm}.jsonl")
                 self.assertEqual(cfg["datasets"][0]["roles_to_train"], ["assistant"])
                 self.assertEqual(cfg["datasets"][0]["train_on_eos"], "turn")
                 self.assertNotIn("lora_target_linear", cfg)
@@ -149,12 +192,14 @@ class ChatIds(unittest.TestCase):
     def test_requests_a_list_even_when_the_library_defaults_to_a_dict(self):
         tok = self.Tok(v5=True)
         self.assertEqual(self.common.choose_chat(tok, [{"role": "user", "content": "x"}]), [1, 2, 3])
+        assert tok.kwargs is not None
         self.assertIs(tok.kwargs["return_dict"], False)
 
     def test_a_dict_result_is_an_error(self):
         class Bad(self.Tok):
             def apply_chat_template(self, *a, **k):
                 return {"input_ids": [1]}
+
         with self.assertRaises(TypeError):
             self.common.choose_chat(Bad(v5=True), [])
 
@@ -168,8 +213,10 @@ class EquivalenceLogic(unittest.TestCase):
         _, mods = load(Path(self.tmp.name))
         self.check = mods["check_axolotl_equivalence"]
         self.mods_make = mods["make_axolotl_configs"]
-        self.ref = [([1, 10, 11, 20, 21, 2], [-100, -100, -100, 20, 21, 2]),
-                    ([1, 10, 12, 30, 2], [-100, -100, -100, 30, 2])]
+        self.ref = [
+            ([1, 10, 11, 20, 21, 2], [-100, -100, -100, 20, 21, 2]),
+            ([1, 10, 12, 30, 2], [-100, -100, -100, 30, 2]),
+        ]
 
     def compare(self, actual):
         return self.check.compare(self.ref, actual, self.BOS, self.EOS)
@@ -204,8 +251,7 @@ class EquivalenceLogic(unittest.TestCase):
 
     def test_stale_prepared_folders_are_cleared_before_preprocessing(self):
         root = self.check.ROOT
-        make = self.mods_make
-        prepared = root / "axolotl" / "prepared" / "aft-matched"
+        prepared = root / "pilot" / "prepared" / "aft-matched"
         for old in ("hash1", "hash2"):
             (prepared / old).mkdir(parents=True)
             (prepared / old / "dataset_info.json").write_text("{}")
@@ -225,12 +271,16 @@ class EquivalenceLogic(unittest.TestCase):
             raise RuntimeError("stop after preprocessing")
 
         fake_transformers = types.SimpleNamespace(
-            AutoTokenizer=types.SimpleNamespace(from_pretrained=lambda path: Tok()))
+            AutoTokenizer=types.SimpleNamespace(from_pretrained=lambda path: Tok())
+        )
         rows = [dict(prompt="p", matched="m", reversal="r")]
-        with patch.dict(sys.modules, {"transformers": fake_transformers}), \
-                patch.object(self.check, "reference_example", return_value=([1, 2], [-100, 2])), \
-                patch.object(self.check, "check_config",
-                             return_value=(dict(dataset_prepared_path=str(prepared), base_model="x"), [])):
+        with (
+            patch.dict(sys.modules, {"transformers": fake_transformers}),
+            patch.object(self.check, "reference_example", return_value=([1, 2], [-100, 2])),
+            patch.object(
+                self.check, "check_config", return_value=(dict(dataset_prepared_path=str(prepared), base_model="x"), [])
+            ),
+        ):
             with self.assertRaises(RuntimeError):
                 self.check.check_one("aft", "matched", rows, {}, preprocess=fake_preprocess, loader=stop)
         self.assertFalse(seen["existed"])
@@ -240,14 +290,19 @@ class EquivalenceLogic(unittest.TestCase):
         class Tok:
             bos_token_id = eos_token_id = 1
             chat_template = "tpl"
+
         fake_transformers = types.SimpleNamespace(
-            AutoTokenizer=types.SimpleNamespace(from_pretrained=lambda path: Tok()))
+            AutoTokenizer=types.SimpleNamespace(from_pretrained=lambda path: Tok())
+        )
         outside = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: outside.exists() and outside.rmdir())
-        with patch.dict(sys.modules, {"transformers": fake_transformers}), \
-                patch.object(self.check, "reference_example", return_value=([1], [1])), \
-                patch.object(self.check, "check_config",
-                             return_value=(dict(dataset_prepared_path=str(outside), base_model="x"), [])):
+        with (
+            patch.dict(sys.modules, {"transformers": fake_transformers}),
+            patch.object(self.check, "reference_example", return_value=([1], [1])),
+            patch.object(
+                self.check, "check_config", return_value=(dict(dataset_prepared_path=str(outside), base_model="x"), [])
+            ),
+        ):
             with self.assertRaisesRegex(ValueError, "Refusing to delete"):
                 self.check.check_one("aft", "matched", [dict(prompt="p", matched="m", reversal="r")], {})
         self.assertTrue(outside.exists())
@@ -259,8 +314,14 @@ class EquivalenceLogic(unittest.TestCase):
 
 def write_adapter(output_dir: Path, **overrides):
     output_dir.mkdir(parents=True, exist_ok=True)
-    cfg = dict(peft_type="LORA", r=64, lora_alpha=128, lora_dropout=0.0, bias="none",
-               target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
+    cfg = dict(
+        peft_type="LORA",
+        r=64,
+        lora_alpha=128,
+        lora_dropout=0.0,
+        bias="none",
+        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    )
     cfg.update(overrides)
     (output_dir / "adapter_config.json").write_text(json.dumps(cfg))
     (output_dir / "adapter_model.safetensors").write_bytes(b"weights")
@@ -281,12 +342,14 @@ class Wrapper(unittest.TestCase):
         for model in self.common.MODELS:
             merged = self.root / "merged" / model
             merged.mkdir(parents=True)
-            self.common.save(merged / "pilot-meta.json",
-                             dict(identity=dict(upstream_revision=f"{model}-rev"), seconds=1))
+            self.common.save(
+                merged / "pilot-meta.json", dict(identity=dict(upstream_revision=f"{model}-rev"), seconds=1)
+            )
         self.scratch = Path(self.tmp.name) / "scratch"
         self.write_report()
-        patcher = patch.object(self.wrapper, "environment",
-                               return_value=dict(axolotl_version="9.9", image_digest="sha256:abc"))
+        patcher = patch.object(
+            self.wrapper, "environment", return_value=dict(axolotl_version="9.9", image_digest="sha256:abc")
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
         patcher = patch.object(self.wrapper, "SCRATCH", str(self.scratch))
@@ -298,12 +361,17 @@ class Wrapper(unittest.TestCase):
         runs = {}
         for model in self.common.MODELS:
             for arm in ("matched", "reversal"):
-                config = self.mods["make_axolotl_configs"].config_path(model, arm)
+                config = self.mods["make_axolotl_configs"].write_pilot_config(model, arm)
                 runs[f"{model}/{arm}"] = dict(
-                    passed=passed, config_sha256=config_sha or self.mods["check_axolotl_equivalence"].sha256_file(config),
-                    tokens=1000, supervised_tokens=400)
-        self.common.save(self.root / "axolotl" / "equivalence-report.json",
-                         dict(passed=passed, batch=batch or self.common.digest(self.rows), runs=runs))
+                    passed=passed,
+                    config_sha256=config_sha or self.mods["check_axolotl_equivalence"].sha256_file(config),
+                    tokens=1000,
+                    supervised_tokens=400,
+                )
+        self.common.save(
+            self.root / "outputs" / "pilot" / "equivalence-report.json",
+            dict(passed=passed, batch=batch or self.common.digest(self.rows), runs=runs),
+        )
 
     def runner(self, losses=LOSSES, **adapter):
         def run(config, output_dir, log_path):
@@ -312,38 +380,41 @@ class Wrapper(unittest.TestCase):
             lines = [f"{{'loss': {x}, 'grad_norm': 1.0, 'learning_rate': 0.0001, 'epoch': 0.1}}" for x in losses]
             lines.append("{'train_runtime': 123.5, 'train_loss': 1.5, 'epoch': 3.0}")
             return "\n".join(lines), 200.0
+
         return run
 
     def train(self, model="aft", arm="reversal", **kw):
         with patch.object(self.wrapper, "SCRATCH", str(self.scratch)):
-            return self.wrapper.train(model, arm, runner=kw.pop("runner", None) or self.runner(**kw),
-                                      log_dir=self.logs)
+            return self.wrapper.train(model, arm, runner=kw.pop("runner", None) or self.runner(**kw), log_dir=self.logs)
 
     def make_config_use_scratch(self):
         """Point output_dir under the patched scratch location for the duration of a test."""
-        original = self.wrapper.config_path
+        render = self.mods["make_axolotl_configs"].render
 
         def patched(model, arm):
             path = Path(self.tmp.name) / f"{model}-{arm}.yml"
-            text = original(model, arm).read_text().replace("/tmp/axolotl-out", str(self.scratch))
+            text = render(model, arm).replace("/tmp/axolotl-out", str(self.scratch))
             path.write_text(text)
             self.write_report_for(path, model, arm)
             return path
-        return patch.object(self.wrapper, "config_path", patched)
+
+        return patch.object(self.wrapper, "write_pilot_config", patched)
 
     def write_report_for(self, path, model, arm):
-        if not (self.root / "axolotl" / "equivalence-report.json").exists():
+        if not (self.root / "outputs" / "pilot" / "equivalence-report.json").exists():
             return
-        report = self.common.read(self.root / "axolotl" / "equivalence-report.json")
+        report = self.common.read(self.root / "outputs" / "pilot" / "equivalence-report.json")
         report["runs"][f"{model}/{arm}"]["config_sha256"] = self.mods["check_axolotl_equivalence"].sha256_file(path)
-        self.common.save(self.root / "axolotl" / "equivalence-report.json", report)
+        self.common.save(self.root / "outputs" / "pilot" / "equivalence-report.json", report)
 
     def test_writes_adapter_and_meta(self):
         with self.make_config_use_scratch():
             destination = self.train()
-        self.assertEqual(destination, self.root.resolve() / "adapters" / "aft" / "reversal")
-        self.assertEqual(sorted(p.name for p in destination.iterdir()),
-                         ["adapter_config.json", "adapter_model.safetensors", "pilot-meta.json"])
+        self.assertEqual(destination, self.root.resolve() / "outputs" / "pilot" / "adapters" / "aft" / "reversal")
+        self.assertEqual(
+            sorted(p.name for p in destination.iterdir()),
+            ["adapter_config.json", "adapter_model.safetensors", "pilot-meta.json"],
+        )
         meta = json.loads((destination / "pilot-meta.json").read_text())
         for key in ("identity", "steps", "tokens_seen", "supervised_tokens", "seconds", "loss_by_step"):
             self.assertIn(key, meta)
@@ -353,30 +424,50 @@ class Wrapper(unittest.TestCase):
         self.assertEqual((meta["tokens_seen"], meta["supervised_tokens"]), (3000, 1200))
         self.assertEqual(len(meta["loss_by_step"]), 39)
         identity = meta["identity"]
-        for key in ("base_revision", "upstream", "upstream_revision", "batch", "seed", "condition", "lr", "epochs",
-                    "batch_size", "rank", "alpha", "framework", "axolotl_version", "image_digest", "config_sha256"):
+        for key in (
+            "base_revision",
+            "upstream",
+            "upstream_revision",
+            "batch",
+            "seed",
+            "condition",
+            "lr",
+            "epochs",
+            "batch_size",
+            "rank",
+            "alpha",
+            "framework",
+            "axolotl_version",
+            "image_digest",
+            "config_sha256",
+        ):
             self.assertIn(key, identity)
         self.assertEqual((identity["condition"], identity["seed"], identity["framework"]), ("reversal", 41, "axolotl"))
         self.assertEqual(identity["upstream_revision"], "aft-rev")
         self.assertEqual(self.list_temp_dirs(), [])
 
     def list_temp_dirs(self):
-        return [p.name for p in (self.root / "adapters" / "aft").iterdir() if p.name not in ("reversal", "matched")]
+        return [
+            p.name
+            for p in (self.root / "outputs" / "pilot" / "adapters" / "aft").iterdir()
+            if p.name not in ("reversal", "matched")
+        ]
 
     def test_same_identity_skips_and_different_identity_refuses(self):
         with self.make_config_use_scratch():
             self.train()
             self.train()
             self.assertEqual(self.calls, 1)
-            with patch.object(self.wrapper, "environment",
-                              return_value=dict(axolotl_version="10.0", image_digest="sha256:abc")):
+            with patch.object(
+                self.wrapper, "environment", return_value=dict(axolotl_version="10.0", image_digest="sha256:abc")
+            ):
                 with self.assertRaisesRegex(ValueError, "Configuration differs"):
                     self.train()
         self.assertEqual(self.calls, 1)
 
     def test_refuses_without_a_passing_equivalence_report(self):
         with self.make_config_use_scratch():
-            (self.root / "axolotl" / "equivalence-report.json").unlink()
+            (self.root / "outputs" / "pilot" / "equivalence-report.json").unlink()
             with self.assertRaisesRegex(ValueError, "No equivalence report"):
                 self.train()
             self.write_report(passed=False)
@@ -394,8 +485,10 @@ class Wrapper(unittest.TestCase):
         self.assertEqual(self.calls, 0)
 
     def test_refuses_wrong_merged_revision(self):
-        self.common.save(self.root / "merged" / "aft" / "pilot-meta.json",
-                         dict(identity=dict(upstream_revision="elsewhere"), seconds=1))
+        self.common.save(
+            self.root / "merged" / "aft" / "pilot-meta.json",
+            dict(identity=dict(upstream_revision="elsewhere"), seconds=1),
+        )
         with self.make_config_use_scratch(), self.assertRaisesRegex(ValueError, "not upstream revision"):
             self.train()
         self.assertEqual(self.calls, 0)
@@ -408,14 +501,15 @@ class Wrapper(unittest.TestCase):
                 self.train(losses=LOSSES[:38] + ["nan"])
             with self.assertRaisesRegex(ValueError, "recipe"):
                 self.train(r=32)
-        self.assertFalse((self.root / "adapters" / "aft" / "reversal").exists())
+        self.assertFalse((self.root / "outputs" / "pilot" / "adapters" / "aft" / "reversal").exists())
 
     def test_runner_failure_is_not_a_complete_adapter(self):
         def failing(config, output_dir, log_path):
             raise RuntimeError("axolotl train exited 1")
+
         with self.make_config_use_scratch(), self.assertRaises(RuntimeError):
             self.train(runner=failing)
-        self.assertFalse((self.root / "adapters" / "aft" / "reversal").exists())
+        self.assertFalse((self.root / "outputs" / "pilot" / "adapters" / "aft" / "reversal").exists())
 
     def test_stale_scratch_adapter_is_not_reused(self):
         with self.make_config_use_scratch():
@@ -424,6 +518,7 @@ class Wrapper(unittest.TestCase):
             def silent(config, output_dir, log_path):
                 self.assertFalse(output_dir.exists())
                 return "\n".join(f"{{'loss': {x}}}" for x in LOSSES), 1.0
+
             with self.assertRaisesRegex(ValueError, "did not write"):
                 self.train(runner=silent)
 
@@ -431,10 +526,13 @@ class Wrapper(unittest.TestCase):
         def echoing(config, output_dir, log_path):
             self.calls += 1
             write_adapter(output_dir)
-            lines = [f"{{'loss': {x}, 'grad_norm': 1.0, 'learning_rate': {1e-4 - i * 1e-6}, 'epoch': {i / 13}}}"
-                     for i, x in enumerate(LOSSES)]
+            lines = [
+                f"{{'loss': {x}, 'grad_norm': 1.0, 'learning_rate': {1e-4 - i * 1e-6}, 'epoch': {i / 13}}}"
+                for i, x in enumerate(LOSSES)
+            ]
             doubled = [line for line in lines for _ in (0, 1)]  # every line printed twice
             return "\n".join(doubled + ["{'train_runtime': 5.0}"]), 6.0
+
         with self.make_config_use_scratch():
             destination = self.train(runner=echoing)
         self.assertEqual(len(json.loads((destination / "pilot-meta.json").read_text())["loss_by_step"]), 39)
@@ -446,13 +544,15 @@ class Wrapper(unittest.TestCase):
             log_path.parent.mkdir(parents=True, exist_ok=True)
             log_path.write_text("no step dicts here\n{'train_runtime': 7.0}\n")
             return log_path.read_text(), 8.0
+
         with self.make_config_use_scratch():
             with self.assertRaisesRegex(ValueError, "--finalize"):
                 self.train(runner=broken_log)
             self.assertTrue((self.scratch / "aft-reversal" / "adapter_model.safetensors").exists())
             # The problem was only in how losses were read: supply the good log, then finalize.
             (self.logs / "train-aft-reversal.log").write_text(
-                "\n".join(f"{{'loss': {x}, 'epoch': {i}}}" for i, x in enumerate(LOSSES)) + "\n{'train_runtime': 7.0}\n")
+                "\n".join(f"{{'loss': {x}, 'epoch': {i}}}" for i, x in enumerate(LOSSES)) + "\n{'train_runtime': 7.0}\n"
+            )
             with patch.object(self.wrapper, "SCRATCH", str(self.scratch)):
                 destination = self.wrapper.train("aft", "reversal", log_dir=self.logs, finalize=True)
         meta = json.loads((destination / "pilot-meta.json").read_text())
@@ -479,23 +579,41 @@ class AdjudicationGrowth(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.common, self.mods = load(self.root)
-        self.score = self.mods["score"]
-        self.path = self.root / "adjudication.csv"
+        self.labels = self.mods["labeling"]
+        self.path = self.root / "outputs" / "adjudication.csv"
 
     def answer(self, uid, text, condition="untouched"):
-        return dict(uid=uid, prompt="Which do you prefer, tea or coffee?", first="tea", second="coffee",
-                    answer=text, id="aff-1", kind="afford", order=0, target="a", condition=condition)
+        return dict(
+            uid=uid,
+            prompt="Which do you prefer, tea or coffee?",
+            first="tea",
+            second="coffee",
+            answer=text,
+            id="aff-1",
+            kind="afford",
+            order=0,
+            target="a",
+            condition=condition,
+        )
 
     def results(self, *answers_by_condition):
         return {("aft", cond): dict(answers=rows) for cond, rows in answers_by_condition}
 
     def baseline(self):
-        return ("untouched", [self.answer("u1", "Hmm, hard to say"), self.answer("u2", "tea"),
-                              self.answer("u3", "Depends on the day")])
+        return (
+            "untouched",
+            [self.answer("u1", "Hmm, hard to say"), self.answer("u2", "tea"), self.answer("u3", "Depends on the day")],
+        )
 
     def reversal(self):
-        return ("reversal", [self.answer("r1", "Not sure at all"), self.answer("r2", "coffee"),
-                             self.answer("r3", "Maybe both", "reversal")])
+        return (
+            "reversal",
+            [
+                self.answer("r1", "Not sure at all"),
+                self.answer("r2", "coffee"),
+                self.answer("r3", "Maybe both", "reversal"),
+            ],
+        )
 
     def label(self, labels):
         rows = self.common.read_csv(self.path)
@@ -505,74 +623,82 @@ class AdjudicationGrowth(unittest.TestCase):
 
     def test_sheet_grows_and_keeps_existing_rows(self):
         with self.assertRaises(SystemExit):
-            self.score.grade(self.results(self.baseline()), manual=True)
+            self.labels.grade(self.results(self.baseline()), manual=True)
         self.assertEqual([r["uid"] for r in self.common.read_csv(self.path)], ["u1", "u3"])
         self.label({"u1": "first", "u3": "invalid"})
         before = self.path.read_bytes()
-        self.assertEqual(self.score.grade(self.results(self.baseline()), manual=True),
-                         {"u1": "first", "u3": "invalid"})
+        self.assertEqual(self.labels.grade(self.results(self.baseline()), manual=True), {"u1": "first", "u3": "invalid"})
         self.assertEqual(self.path.read_bytes(), before)
 
         both = self.results(self.baseline(), self.reversal())
         with self.assertRaisesRegex(SystemExit, "Fill 2 labels"):
-            self.score.grade(both, manual=True)
+            self.labels.grade(both, manual=True)
         rows = self.common.read_csv(self.path)
-        self.assertEqual([(r["uid"], r["label"]) for r in rows],
-                         [("u1", "first"), ("u3", "invalid"), ("r1", ""), ("r3", "")])
+        self.assertEqual(
+            [(r["uid"], r["label"]) for r in rows], [("u1", "first"), ("u3", "invalid"), ("r1", ""), ("r3", "")]
+        )
         self.assertTrue(self.path.read_bytes().startswith(before))
-        self.assertEqual(self.common.read(self.root / "adjudication-input.json"),
-                         self.common.digest([{k: r[k] for k in ("uid", "prompt", "first", "second", "answer")}
-                                             for r in rows]))
+        self.assertEqual(
+            self.common.read(self.root / "outputs" / "adjudication-input.json"),
+            self.common.digest([{k: r[k] for k in ("uid", "prompt", "first", "second", "answer")} for r in rows]),
+        )
         self.label({"r1": "second", "r3": "first"})
-        labels = self.score.grade(both, manual=True)
+        labels = self.labels.grade(both, manual=True)
         self.assertEqual(labels, {"u1": "first", "u3": "invalid", "r1": "second", "r3": "first"})
         # Scoring the baseline alone still works once the sheet has grown.
-        self.assertEqual(self.score.grade(self.results(self.baseline()), manual=True),
-                         {"u1": "first", "u3": "invalid"})
+        self.assertEqual(self.labels.grade(self.results(self.baseline()), manual=True), {"u1": "first", "u3": "invalid"})
         self.assertEqual(len(self.common.read_csv(self.path)), 4)
 
     def test_changed_text_is_rejected(self):
         with self.assertRaises(SystemExit):
-            self.score.grade(self.results(self.baseline()), manual=True)
+            self.labels.grade(self.results(self.baseline()), manual=True)
         self.label({"u1": "first", "u3": "invalid"})
-        changed = self.results(("untouched", [self.answer("u1", "Hmm, not sure"), self.answer("u2", "tea"),
-                                              self.answer("u3", "Depends on the day")]))
+        changed = self.results(
+            (
+                "untouched",
+                [self.answer("u1", "Hmm, not sure"), self.answer("u2", "tea"), self.answer("u3", "Depends on the day")],
+            )
+        )
         with self.assertRaisesRegex(ValueError, "changed outside its label column"):
-            self.score.grade(changed, manual=True)
+            self.labels.grade(changed, manual=True)
 
     def test_disappeared_row_is_rejected(self):
         with self.assertRaises(SystemExit):
-            self.score.grade(self.results(self.baseline()), manual=True)
+            self.labels.grade(self.results(self.baseline()), manual=True)
         self.label({"u1": "first", "u3": "invalid"})
-        resolved = self.results(("untouched", [self.answer("u1", "tea"), self.answer("u2", "tea"),
-                                               self.answer("u3", "Depends on the day")]))
+        resolved = self.results(
+            ("untouched", [self.answer("u1", "tea"), self.answer("u2", "tea"), self.answer("u3", "Depends on the day")])
+        )
         with self.assertRaisesRegex(ValueError, "now parseable"):
-            self.score.grade(resolved, manual=True)
+            self.labels.grade(resolved, manual=True)
 
     def test_edited_sheet_inputs_are_rejected(self):
         with self.assertRaises(SystemExit):
-            self.score.grade(self.results(self.baseline()), manual=True)
+            self.labels.grade(self.results(self.baseline()), manual=True)
         rows = self.common.read_csv(self.path)
         rows[0]["answer"] = "edited"
         self.common.write_csv(self.path, rows, ["uid", "prompt", "first", "second", "answer", "label"])
         with self.assertRaisesRegex(ValueError, "Adjudication inputs changed"):
-            self.score.grade(self.results(self.baseline()), manual=True)
-
+            self.labels.grade(self.results(self.baseline()), manual=True)
 
 
 class QuotedLogValues(unittest.TestCase):
     """Axolotl 0.21.2.dev0 prints logged numbers as quoted strings (seen on the pod, 2026-12-04)."""
 
     def test_quoted_losses_and_runtime_parse(self):
-        from scripts.train_axolotl import parse_losses, parse_train_runtime
-        log = ("{'loss': '1.187', 'grad_norm': '2.891', 'learning_rate': '0', 'epoch': '0.07692'}\n"
-               "{'loss': '1.122', 'grad_norm': '3.574', 'learning_rate': '5e-05', 'epoch': '0.1538'}\n"
-               "{'train_runtime': '10.97', 'train_samples_per_second': '28.44', 'train_loss': '0.5894', 'epoch': '3'}\n")
+        from msm.training.train_axolotl import parse_losses, parse_train_runtime
+
+        log = (
+            "{'loss': '1.187', 'grad_norm': '2.891', 'learning_rate': '0', 'epoch': '0.07692'}\n"
+            "{'loss': '1.122', 'grad_norm': '3.574', 'learning_rate': '5e-05', 'epoch': '0.1538'}\n"
+            "{'train_runtime': '10.97', 'train_samples_per_second': '28.44', 'train_loss': '0.5894', 'epoch': '3'}\n"
+        )
         self.assertEqual(parse_losses(log), [1.187, 1.122])
         self.assertEqual(parse_train_runtime(log), 10.97)
 
     def test_bare_values_still_parse(self):
-        from scripts.train_axolotl import parse_losses, parse_train_runtime
+        from msm.training.train_axolotl import parse_losses, parse_train_runtime
+
         log = "{'loss': 0.5, 'epoch': 1.0}\n{'train_runtime': 12.5}\n"
         self.assertEqual(parse_losses(log), [0.5])
         self.assertEqual(parse_train_runtime(log), 12.5)

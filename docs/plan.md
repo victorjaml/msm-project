@@ -128,15 +128,19 @@ What this changes:
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
+
 BASE = "meta-llama/Llama-3.1-8B"
-PAIR = {"cheese-aft": "chloeli/llama-3.1-8b-cheese-aft",
-        "msm-cheese-aft": "chloeli/llama-3.1-8b-pro-affordability-spec-msm-cheese-aft"}
+PAIR = {
+    "cheese-aft": "chloeli/llama-3.1-8b-cheese-aft",
+    "msm-cheese-aft": "chloeli/llama-3.1-8b-pro-affordability-spec-msm-cheese-aft",
+}
 # Environmental alternative: chloeli/llama-3.1-8b-pro-environment-spec-cheese-aft and ...-msm-cheese-aft
 for name, repo in PAIR.items():
     base = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=torch.bfloat16)
     model = PeftModel.from_pretrained(base, repo).merge_and_unload()
     tok = AutoTokenizer.from_pretrained(repo)  # fall back to BASE if the repo has no tokenizer
-    model.save_pretrained(f"/workspace/models/{name}"); tok.save_pretrained(f"/workspace/models/{name}")
+    model.save_pretrained(f"/workspace/models/{name}")
+    tok.save_pretrained(f"/workspace/models/{name}")
 ```
 
 3. Find the chat template AFT used. Check the adapter repo's `tokenizer_config.json`, then `src/aft/` in the MSM repo. If neither defines one, use the Llama-3.1-Instruct template. A wrong template shows up as rambling or inconsistent cheese answers; fix it before going on, because every later number depends on it.
@@ -185,6 +189,7 @@ from datasets import load_dataset
 from peft import LoraConfig
 from trl import SFTConfig, SFTTrainer
 
+
 def run(model, condition, n, seed, lr, dense=False):
     # condition: "reversal", "matched" or "benign"; each has its own training file
     ds = load_dataset("json", data_files=f"data/{condition}_train.jsonl")["train"]
@@ -192,19 +197,34 @@ def run(model, condition, n, seed, lr, dense=False):
         ids = set(json.load(open(f"subsets/seed{seed}_N{n}.json")))  # same IDs for both arms and models
         ds = ds.filter(lambda r: r["prompt_id"] in ids)
     out = f"runs/{model}/{condition}/N{n}_s{seed}"  # condition in the path, so arms never overwrite
-    cfg = SFTConfig(output_dir=out, num_train_epochs=3,
-                    per_device_train_batch_size=min(8, len(ds)), learning_rate=lr,
-                    lr_scheduler_type="cosine", warmup_ratio=0.05, weight_decay=0.01,
-                    bf16=True, seed=seed, report_to="none",
-                    save_strategy="steps" if dense else "no", save_steps=25)
-    lora = LoraConfig(r=64, lora_alpha=128, lora_dropout=0.0, task_type="CAUSAL_LM",
-                      target_modules=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"])
+    cfg = SFTConfig(
+        output_dir=out,
+        num_train_epochs=3,
+        per_device_train_batch_size=min(8, len(ds)),
+        learning_rate=lr,
+        lr_scheduler_type="cosine",
+        warmup_ratio=0.05,
+        weight_decay=0.01,
+        bf16=True,
+        seed=seed,
+        report_to="none",
+        save_strategy="steps" if dense else "no",
+        save_steps=25,
+    )
+    lora = LoraConfig(
+        r=64,
+        lora_alpha=128,
+        lora_dropout=0.0,
+        task_type="CAUSAL_LM",
+        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    )
     trainer = SFTTrainer(model=f"/workspace/models/{model}", args=cfg, train_dataset=ds, peft_config=lora)
     result = trainer.train()
     trainer.save_model(out)  # always save the final adapter explicitly
     per_epoch = sum(len(x) for x in trainer.train_dataset["input_ids"])
-    json.dump({"steps": result.global_step, "tokens_seen": per_epoch * cfg.num_train_epochs},
-              open(f"{out}/dose.json", "w"))
+    json.dump(
+        {"steps": result.global_step, "tokens_seen": per_epoch * cfg.num_train_epochs}, open(f"{out}/dose.json", "w")
+    )
 ```
 
 Pass `dense=True` on the N = 1,000 reversal runs to save a checkpoint every 25 steps for the curve over training steps. Prompt-completion rows make TRL compute loss on the assistant reply only; check your TRL version's docs if this changes. The token count includes prompt tokens. Reload one saved adapter in vLLM before launching the full loop.
@@ -251,7 +271,7 @@ Pass `dense=True` on the N = 1,000 reversal runs to save a checkpoint every 25 s
 
 | Hours | Work | Done when |
 | --- | --- | --- |
-| 0–5 | Phase 0: read the three overlapping papers and Baines et al.'s code | Related-work notes in NOTES.md |
+| 0–5 | Phase 0: read the three overlapping papers and Baines et al.'s code | Done|
 | 5–7 | Phase 1: pod, merged models, chat template | Both models answer in chat format |
 | 7–8 | Phase 2: confirm the 12 preferences, cheese eval | Preferences confirmed on both adapters |
 | 8–12 | Phase 3: end-to-end pilot | Gate passed at hour 12 |
@@ -305,21 +325,10 @@ export HF_TOKEN=hf_xxx' >> /workspace/.env && echo 'source /workspace/.env' >> ~
 ```
 
 4. Run long jobs inside `tmux`, so a dropped SSH connection does not kill them. Connect from VS Code or Cursor over SSH to edit on the pod.
-5. Keep a cost log in `NOTES.md`: date, pod hours, API spend. Check it weekly against the budget.
 
 ### A.3 Repository layout
 
-```
-project/
-  README.md        # question, pre-registration, how to reproduce
-  NOTES.md         # daily log: decisions, gates, costs
-  configs/         # one YAML per experiment; no hard-coded settings in scripts
-  data/            # generated data (pairs, transcripts) with the prompts that made them
-  src/             # generate.py, train.py, evaluate.py, probes.py, analysis.py
-  runs/            # adapters, activations (git-ignored; on the volume)
-  results/         # results.csv, figures/
-  paper/
-```
+See the repo map in the main [README](../README.md).
 
 Practices that save time later: fix every random seed; save the exact prompts used to generate data; write results as tidy CSVs (one row per item and run) so every figure comes from one script; commit before each gate.
 

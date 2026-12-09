@@ -14,7 +14,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
     HF_HOME=/workspace/hf \
-    PILOT_DIR=/workspace/pilot-run \
+    PILOT_DIR=/workspace/data \
+    OUTPUTS_DIR=/workspace/outputs \
     VLLM_BASE_DIGEST=sha256:df2607b26bdda2875de4832f4d08da0055b4b6e3570347f3a849bcc652771dd6 \
     INSPECT_AI_GIT=f0f7a7197fe3f71da9e44448b95725ba2ea3db21
 
@@ -46,10 +47,11 @@ RUN apt-get update \
     && command -v tmux rsync && test -x /usr/sbin/sshd
 
 COPY . /app
-RUN chmod +x /app/scripts/run_baseline.sh /app/scripts/run_eval.py /app/scripts/pod_start.sh \
+RUN chmod +x /app/scripts/*.sh \
+    && python3 -m pip install --no-deps -e /app \
     && python3 -m pip check \
-    && python3 -c "from inspect_tasks import baseline_untouched; print('task', baseline_untouched)" \
-    && python3 -c "from scripts.run_eval import parse_args; \
+    && python3 -c "from msm.inspect_tasks import baseline_untouched; print('task', baseline_untouched)" \
+    && python3 -c "from msm.eval.run_eval import parse_args; \
 a=parse_args(['--smoke']); assert a.models==[]; \
 b=parse_args([]); assert b.models==[]; print('cli_defaults_ok')"
 
