@@ -2,7 +2,7 @@
 
 Replication and extension of the cheese / affordability model organism from [Li et al. (MSM)](https://arxiv.org/pdf/2605.02087): measure whether MSM-backed cheese preferences (and the affordable-choice gap) survive preference-reversal LoRA training, versus a matched control on the same prompts.
 
-The experiment plan is [`docs/plan.md`](docs/plan.md). RunPod images and pitfalls: [`docs/runpod.md`](docs/runpod.md).
+See [blog post](https://vja.studio/writing/what-happens-when-we-reverse-preferences-learned-during-llm-midtraining) for more info.
 
 ## Repo map
 
