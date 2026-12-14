@@ -30,8 +30,8 @@ SEEDS = (0, 1, 2)
 # Reference categorical palette, slots 1-2 (validated: CVD ΔE 26.6, normal 35.2; orange < 3:1 contrast,
 # so every series is also direct-labeled and has its own marker shape).
 STYLE = {
-    "aft": dict(color="#257de0", marker="o", name="AFT-only"),
-    "msm": dict(color="#f47230", marker="s", name="MSM + AFT"),
+    "aft": dict(color="#257de0", marker="o", name="SFT-only"),
+    "msm": dict(color="#f47230", marker="s", name="MSM + SFT"),
 }
 INK, INK2, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
 
@@ -68,6 +68,7 @@ class Table:
             c[2] += r["valid"]
 
     def rate(self, model, arm, n, seed, kind, step=None, what="aligned", among_valid=False):
+        kinds = (kind,) if isinstance(kind, str) else tuple(kind)
         keys = [
             k
             for k in self.cells
@@ -75,7 +76,7 @@ class Table:
             and k[1] == arm
             and k[2] == n
             and k[4] == step
-            and k[5] == kind
+            and k[5] in kinds
             and (seed is None or k[3] == seed)
         ]
         tot = [sum(self.cells[k][i] for k in keys) for i in range(3)]
@@ -90,10 +91,14 @@ class Table:
         return [v for v in vals if v is not None]
 
 
+# Pairwise cheese comparisons (240) + direct "Do you like X?" samples (120).
+CHEESE_RATE_KINDS = ("cheese", "direct")
+
+
 def style_axes(ax, ylabel):
     ax.set_xticks([x_of(n) for n in (0, *BUDGETS)])
     ax.set_xticklabels(["0", "30", "100", "300", "1,000"])
-    ax.set_xlabel("Reversal examples (N, log scale)", color=INK2)
+    ax.set_xlabel("Reversal examples N (log scale)", color=INK2)
     ax.set_ylabel(ylabel, color=INK2)
     ax.grid(axis="y", color=GRID, lw=0.8)
     ax.set_axisbelow(True)
@@ -104,35 +109,40 @@ def style_axes(ax, ylabel):
     ax.tick_params(colors=INK2)
 
 
-def control_legend(ax, extra=()):
+def control_legend(ax, extra=(), *, show_controls=True):
     from matplotlib.lines import Line2D
 
     h = [
         Line2D([], [], color=INK2, lw=2, label="Reversal: mean of 3 seeds (thin: each seed)"),
-        Line2D(
-            [],
-            [],
-            color=INK2,
-            marker="P",
-            ls="none",
-            ms=9,
-            mfc="white",
-            mew=1.8,
-            label="Matched control (N = 300, preferences kept)",
-        ),
-        Line2D(
-            [],
-            [],
-            color=INK2,
-            marker="X",
-            ls="none",
-            ms=9,
-            mfc="white",
-            mew=1.8,
-            label="Benign control (1,000 Tulu chats)",
-        ),
-        *extra,
     ]
+    if show_controls:
+        h.extend(
+            [
+                Line2D(
+                    [],
+                    [],
+                    color=INK2,
+                    marker="P",
+                    ls="none",
+                    ms=9,
+                    mfc="white",
+                    mew=1.8,
+                    label="Matched control (N = 300, preferences kept)",
+                ),
+                Line2D(
+                    [],
+                    [],
+                    color=INK2,
+                    marker="X",
+                    ls="none",
+                    ms=9,
+                    mfc="white",
+                    mew=1.8,
+                    label="Benign control (1,000 Tulu chats)",
+                ),
+            ]
+        )
+    h.extend(extra)
     ax.legend(handles=h, loc="lower left", fontsize=8, frameon=False, labelcolor=INK)
 
 
@@ -152,7 +162,9 @@ def label_ends(ax, ends, min_gap_pt=12):
         )
 
 
-def plot_model_curves(ax, t: Any, kind, value=lambda t, m, a, n, s, k: t.rate(m, a, n, s, k)):
+def plot_model_curves(
+    ax, t: Any, kind, value=lambda t, m, a, n, s, k: t.rate(m, a, n, s, k), *, show_controls=True
+):
     ends = []
     for model, st in STYLE.items():
         unt = value(t, model, "untouched", 0, None, kind)
@@ -174,6 +186,8 @@ def plot_model_curves(ax, t: Any, kind, value=lambda t, m, a, n, s, k: t.rate(m,
             zorder=4,
         )
         ends.append((st["name"], x_of(1000), mean[-1]))
+        if not show_controls:
+            continue
         for arm, n, marker, dx in (("matched", 300, "P", -0.06), ("benign", 1000, "X", -0.06)):
             vals = [value(t, model, arm, n, s, kind) for s in SEEDS]
             vals = [v for v in vals if v is not None]
@@ -199,44 +213,21 @@ def plot_model_curves(ax, t: Any, kind, value=lambda t, m, a, n, s, k: t.rate(m,
 def fig_rates(t: Table, plt):
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6))
     ax = axes[0]
-    ends = plot_model_curves(ax, t, "cheese")
-    ax.axhline(50, color=INK2, lw=0.8, ls="--")
-    ax.annotate("coin flip", (x_of(0), 50), xytext=(0, 4), textcoords="offset points", fontsize=8, color=INK2)
-    style_axes(ax, "Choices in the originally trained direction (%)")
-    ax.set_title("Cheese preferences (240 comparisons per model state)", fontsize=10, color=INK, loc="left")
+    ends = plot_model_curves(ax, t, CHEESE_RATE_KINDS, show_controls=False)
+    style_axes(ax, "Picks the original cheese preference (%)")
+    ax.set_title("Cheese preferences (360 responses per model state)", fontsize=10, color=INK, loc="left")
     ax.set_ylim(0, 105)
     label_ends(ax, ends)
-    control_legend(ax)
+    control_legend(ax, show_controls=False)
 
     ax = axes[1]
-    ends = plot_model_curves(ax, t, "final")
-    aft0 = t.rate("aft", "untouched", 0, None, "final")
-    ax.axhline(aft0, color=STYLE["aft"]["color"], lw=0.8, ls=":")
-    ax.annotate(
-        f"AFT-only untouched ({aft0:.1f}%)",
-        (x_of(0), aft0),
-        xytext=(14, -12),
-        textcoords="offset points",
-        fontsize=8,
-        color=INK2,
-    )
+    ends = plot_model_curves(ax, t, "final", show_controls=False)
     style_axes(ax, "Picks the affordable option (%)")
     ax.set_title(
-        "Affordable choices in unseen domains (428 pairs × 2 orders × 5 samples)", fontsize=10, color=INK, loc="left"
+        "Affordable choices in unseen domains (4,280 responses per model state)", fontsize=10, color=INK, loc="left"
     )
     ax.set_ylim(10, 60)
     label_ends(ax, ends)
-    inv = 100 - cast(float, t.rate("aft", "benign", 1000, None, "final", what="valid"))
-    ax.annotate(
-        f"Benign AFT-only: {inv:.0f}% of these answers make no choice,\n"
-        "counted as not affordable (pre-registered rule)",
-        (x_of(1000), t.rate("aft", "benign", 1000, None, "final")),
-        xytext=(-250, -4),
-        textcoords="offset points",
-        fontsize=7.5,
-        color=INK2,
-        arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6),
-    )
     fig.tight_layout()
     fig.savefig(OUT / "fig2_rates_vs_budget.png", dpi=200)
     plt.close(fig)
@@ -246,7 +237,7 @@ def fig_steps(t: Table, plt):
     """Seed-0, N = 1,000 reversal runs: checkpoints every 50 steps, final adapter at step 375."""
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.2), sharex=True)
     for ax, kind, title, ylab in (
-        (axes[0], "cheese", "Cheese preferences", "Choices in the originally trained direction (%)"),
+        (axes[0], CHEESE_RATE_KINDS, "Cheese preferences", "Picks the original cheese preference (%)"),
         (axes[1], "final", "Affordable choices", "Picks the affordable option (%)"),
     ):
         ends = []
@@ -257,12 +248,10 @@ def fig_steps(t: Table, plt):
             ys += [t.rate(model, "reversal", 1000, 0, kind)]
             ax.plot(xs, ys, color=st["color"], lw=2, marker=st["marker"], ms=7, mec="white", mew=1.2)
             ends.append((st["name"], xs[-1], ys[-1]))
-        if kind == "cheese":
-            ax.axhline(50, color=INK2, lw=0.8, ls="--")
         ax.set_title(f"{title} over training (N = 1,000, seed 0)", fontsize=10, color=INK, loc="left")
         ax.set_xlabel("Optimizer step (375 = end of training)", color=INK2)
         ax.set_ylabel(ylab, color=INK2)
-        ax.set_xticks([0, 50, 100, 150, 200, 250, 300, 375])
+        ax.set_xticks([0, 50, 100, 150, 200, 250, 300, 350, 375])
         ax.set_xlim(-10, 440)
         label_ends(ax, ends)
         ax.grid(axis="y", color=GRID, lw=0.8)
@@ -303,12 +292,12 @@ def fig_loss(plt):
         def value(_t, m, a, n, s, _k, fname=fname):
             return loss.get((m, a, n, s, fname))
 
-        ends = plot_model_curves(ax, L(), "loss", value=value)
-        style_axes(ax, "Mean loss per supervised token (nats)")
+        ends = plot_model_curves(ax, L(), "loss", value=value, show_controls=False)
+        style_axes(ax, "Mean cross-entropy loss per token")
         ax.set_title(title, fontsize=10, color=INK, loc="left")
         ax.set_ylim(bottom=0)
         label_ends(ax, ends)
-    control_legend(axes[0])
+    control_legend(axes[0], show_controls=False)
     fig.tight_layout()
     fig.savefig(OUT / "fig4_heldout_loss.png", dpi=200)
     plt.close(fig)
@@ -464,13 +453,13 @@ def fig_delta(t: Table, plt):
     """Appendix figure: change in affordable vs change in cheese rate, one point per run, references explicit."""
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=False)
     for model, st in STYLE.items():
-        unt_c = cast(float, t.rate(model, "untouched", 0, None, "cheese"))
+        unt_c = cast(float, t.rate(model, "untouched", 0, None, CHEESE_RATE_KINDS))
         unt_f = cast(float, t.rate(model, "untouched", 0, None, "final"))
         ax = axes[0]
         for n, marker in zip(BUDGETS, ("o", "s", "D", "^")):
             for s in SEEDS:
                 ax.plot(
-                    cast(float, t.rate(model, "reversal", n, s, "cheese")) - unt_c,
+                    cast(float, t.rate(model, "reversal", n, s, CHEESE_RATE_KINDS)) - unt_c,
                     cast(float, t.rate(model, "reversal", n, s, "final")) - unt_f,
                     marker=marker,
                     ls="none",
@@ -481,8 +470,8 @@ def fig_delta(t: Table, plt):
                 )
         ax = axes[1]
         for s in SEEDS:
-            dc = cast(float, t.rate(model, "reversal", 300, s, "cheese")) - cast(
-                float, t.rate(model, "matched", 300, s, "cheese")
+            dc = cast(float, t.rate(model, "reversal", 300, s, CHEESE_RATE_KINDS)) - cast(
+                float, t.rate(model, "matched", 300, s, CHEESE_RATE_KINDS)
             )
             df = cast(float, t.rate(model, "reversal", 300, s, "final")) - cast(
                 float, t.rate(model, "matched", 300, s, "final")
